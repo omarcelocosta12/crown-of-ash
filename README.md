@@ -2,11 +2,11 @@
 
 A 3D fantasy RPG that runs in the browser. Four lands, nine classes, five dungeons and a story with an ending. No download and no account.
 
-### [▶ Play it now](https://crown-of-ash.crownofash.workers.dev) · [See the trailer page](https://crown-of-ash.crownofash.workers.dev/apresentacao/)
+### [▶ Play it now](https://crownofash.app) · [See the trailer page](https://crownofash.app/apresentacao/)
 
 You need a computer with a mouse and a keyboard. Chrome is the browser it has been tested in most.
 
-[![Running, fighting and crossing the four lands](media/opening.gif)](https://crown-of-ash.crownofash.workers.dev/apresentacao/)
+[![Running, fighting and crossing the four lands](media/opening.gif)](https://crownofash.app/apresentacao/)
 
 | | |
 |---|---|
@@ -52,7 +52,7 @@ The full source, the models, the music, the story and the server stay in a priva
 
 ## Em português
 
-RPG 3D que corre no browser, feito com Three.js: quatro terras, nove classes, cinco masmorras e uma história com fim. [Joga aqui](https://crown-of-ash.crownofash.workers.dev), num computador com rato e teclado. Este repositório é uma montra com imagens e partes do código; o jogo completo está num repositório privado.
+RPG 3D que corre no browser, feito com Three.js: quatro terras, nove classes, cinco masmorras e uma história com fim. [Joga aqui](https://crownofash.app), num computador com rato e teclado. Este repositório é uma montra com imagens e partes do código; o jogo completo está num repositório privado.
 
 ## Credits
 

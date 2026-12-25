@@ -19,10 +19,10 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 
 - Four lands of 510 × 510 m that you cross on foot or on a mount, with day, night, rain and snow.
 - Nine classes with five abilities each and a talent tree of three paths. Enemies paint the ground before they strike, and what is painted is what hurts.
-- Five dungeons, each built around one trick: water that rises, valves that move cold fire, sledges that only stop when something stops them.
+- Five dungeons, each built around one trick: water that rises, valves that move cold fire, sledges that only stop when something stops them. Once their story is done they can be walked again, at your level or harder.
 - Ores, herbs, fish and eight trades that turn them into gear, meals and potions.
 - Great enemies that gather a blow you have to break, and lose patience if you take too long.
-- Other players on the road, if you say yes: you see each other and you can wave.
+- Other players on the road, if you say yes: you see each other, you can wave, and you can ask for a duel. The server decides every blow, both fight with the same level and gear, and nobody loses anything.
 - A village where people work, children play and people look for shelter when it rains.
 - Saves in the browser, and in the cloud for whoever signs in with Google.
 

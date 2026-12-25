@@ -8,16 +8,16 @@ import { createLayout } from '../src/world/layout.js';
 import { CHESTS } from '../src/world/mapData.js';
 import { PLAYER } from '../src/config.js';
 
-const EVENTS = 'boss waved mounted dismounted gain struck picked fished skinned opened rested used slot open talk relic accepted completed progress swing hit killed slam bolt boltEnd rolled hurt blocked parried tired revived noticed windup camp woke xp levelled dealt status slowed broken unwarded charging charged heavy skill healed refused encounter feat crypt passage phase ranked titled learned ended sworn checkpoint echo gate robbed guarded bounty wild power shot shotEnd evaded arced ailed rite eerie erupted siege washed trade ate denied immune found'.split(' ');
+const EVENTS = 'rerun gifted work board boss waved mounted dismounted gain struck picked fished skinned opened rested used slot open talk relic accepted completed progress swing hit killed slam bolt boltEnd rolled hurt blocked parried tired revived noticed windup camp woke xp levelled dealt status slowed broken unwarded charging charged heavy skill healed refused encounter feat crypt passage phase ranked titled learned ended sworn checkpoint echo gate robbed guarded bounty wild power shot shotEnd evaded arced ailed rite eerie erupted siege washed trade ate denied immune found'.split(' ');
 const layout = createLayout();
 
-export function createHeadless({ peaceful = false } = {}) {
+export function createHeadless({ peaceful = false, today = () => 20000 } = {}) {
   const log = [];
   const events = Object.fromEntries(EVENTS.map((name) => [name, (...args) => { log.push([name, ...args]); }]));
   const world = createCollisionWorld(layout.colliders);
   const player = createController(world, groundHeight);
   const fresh = { ...layout, nodes: layout.nodes.map((n) => ({ ...n })) };
-  const game = createGame({ player, layout: fresh, world, chests: CHESTS.map((c) => ({ ...c, open: false })), events });
+  const game = createGame({ player, layout: fresh, world, chests: CHESTS.map((c) => ({ ...c, open: false })), events, today });
   const still = { x: 0, z: 0 };
   if (peaceful) for (const e of game.combat.enemies.list) { e.alive = false; e.respawn = Infinity; }
   const run = (seconds, wish = still, { block = false, hold = false } = {}) => {

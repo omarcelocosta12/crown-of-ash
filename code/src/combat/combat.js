@@ -424,6 +424,8 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     blocking: false,
     sharpBonus: 0.35,
     ward: 1, // what is left of every blow, while somebody else stands between it and the player
+    /** In a duel with another warden (player/duelling.js): { pace, face }. Creatures do not see the hero meanwhile, and the server says how fast the legs are. */
+    apart: null,
     get dead() { return target.dead; },
     /** What the player keeps facing with free hands: the locked enemy, where they look, or null for wherever they go. */
     facing: (wish) => (lock.target ? yawTo(lock.target) : wish.look ?? null),
@@ -598,7 +600,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
         powers.moving = 0;
       }
       if (actions.count !== before) state.charge = 0;
-      target.hidden = powers.veil > 0 && !powers.double.live;
+      target.hidden = (powers.veil > 0 && !powers.double.live) || state.apart !== null;
       target.pos = powers.double.live ? powers.double : player.pos;
       charging(dt, wish, wantsBlock, held, helpless);
       const attacking = ATTACKS.has(actions.name);

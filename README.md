@@ -25,6 +25,8 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 
 ## How it is made
 
+The work behind this project was organising, directing and guiding AI through something long and complex. I decide where the game goes, play it and ask for corrections. Claude writes the code and models in Blender, and the automated tests have to pass before a version goes out.
+
 The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vite. There is no game engine and no physics library. Terrain, buildings, plants, water, sky and effects are generated in code when the page loads. The characters come from Blender scripts and from licensed packs.
 
 It is published on Cloudflare Workers, with a D1 database for the online saves.

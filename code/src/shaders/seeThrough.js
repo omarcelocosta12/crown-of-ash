@@ -11,16 +11,15 @@ export const playerView = { value: new THREE.Vector3(0, 0, -5) };
 /** For a material that may be partly there. The alpha says how much and never reaches the canvas, or the page would be seen through it. */
 export const SOFT = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 
-/** Takes part of a thing away: `share`, in GLSL, is what is left of it (0 to 1). The grain, a fraction of one sample, only hides the steps between them. */
+/**
+ * Takes part of a thing away: `share`, in GLSL, is what is left of it (0 to 1). Always whole samples: between two of them
+ * the graphics card draws a mesh of its own. The steps this leaves read as the layers of a pane of glass.
+ */
 export const thinned = (share) => /* glsl */ `
 {
-  float left = ${share};
-  if (left < 1.0) {
-    float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
-    left += grain * 0.25 * smoothstep(0.0, 0.2, left);
-    if (left < 0.06) discard;
-    presence = min(presence, clamp(left, 0.0, 1.0));
-  }
+  float left = floor(clamp(${share}, 0.0, 1.0) * 4.0 + 0.5) * 0.25;
+  if (left < 0.125) discard;
+  presence = min(presence, left);
 }`;
 
 /** Makes room for `thinned` in a shader. Its material needs `SOFT`. */

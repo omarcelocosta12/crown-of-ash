@@ -17,7 +17,7 @@ import { createWaves } from './waves.js';
 
 const { swings, dodge, block: guard } = COMBAT;
 
-export function createCombat({ player, world, groundHeight, attributes, inventory, stats, level, hero, actions, events, onDeath, mastered = () => false, deed = () => {}, peril = () => 1 }) {
+export function createCombat({ player, world, groundHeight, attributes, inventory, stats, abilities, level, hero, actions, events, onDeath, mastered = () => false, deed = () => {}, peril = () => 1 }) {
   const drive = [0, 0];
   const struck = new Set(); // already hit by this swing
   const { perks } = inventory;
@@ -25,6 +25,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
   let shellRest = 0; // seconds until the Crown of Ash can raise its shell again
   let queued = 0; // seconds a click is still valid
   let queuedDodge = 0;
+  const dodges = { left: dodge.charges, wait: 0 }; // at hand, and seconds until the next one is back
   let combo = 0;
   let sinceSwing = 9;
   let swing = null;
@@ -39,6 +40,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
   let evadedRoll = -1; // the roll that already gave its reward
   let counterTime = 0; // seconds left to answer a parry
   let sinceHalt = 9; // seconds since a blow held everything still
+  let breaker = 0; // seconds in which a blow let go at full strength still undoes what a great one gathers
   const farSpin = { ...SKILL.swing, assist: SKILL.wave.reach }; // with the wave, it aims further away
   const release = { ...CHARGE.swing, breaks: false };
 
@@ -71,7 +73,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     return Math.hypot(dx, dz) - PLAYER.radius < a.reach + (a.zone ? 0 : e.def.radius * 0.5) && Math.abs(angleDelta(e.yaw, Math.atan2(dx, dz))) < a.arc;
   }
   /** What a creature's blow is worth here and now: more from land to land (COMBAT.peril; the great ones have their own limit, and one of them `peril` in its data), and less when it is cursed. */
-  const force = (e) => (e?.curse > 0 ? e.weak : 1) * Math.min(peril(), e?.def.peril ?? (e?.def.boss ? COMBAT.peril.boss : Infinity));
+  const force = (e) => (e?.curse > 0 ? e.weak : 1) * (1 + (e?.fury ?? 0)) * Math.min(peril(), e?.def.peril ?? (e?.def.boss ? COMBAT.peril.boss : Infinity));
   const target = { pos: player.pos, dead: false, hidden: false, get yaw() { return player.yaw; } }; // `pos`: the player, or the double that stands in
   const { hitstop: HOLD, finish: FINISH } = COMBAT;
   /** Everything holds still for a moment. What comes right after another one holds less. */
@@ -212,7 +214,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
   const powers = createPowers({
     perks, legend: () => (inventory.rarity('armadura') === 3 ? LEGENDARY.armadura.heal : 0),
     mastery,
-    player, enemies, world, groundHeight, attributes, hero, stats, level, actions, events, status, aim,
+    player, enemies, world, groundHeight, attributes, hero, stats, abilities, level, actions, events, status, aim,
     weapon: () => blade(),
     mercy: (time) => { mercy = Math.max(mercy, time); },
     /** Damage from an ability or something that flew. */
@@ -232,6 +234,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       events.dealt(e, damage * open, critical ? 'critical' : heavy ? 'strong' : 'normal');
       powers.landed(e, damage * open);
       enemies.hurt(e, damage * open, x, z, force, heavy);
+      if (breaker > 0 && enemies.undo(e)) breaker = 0;
       if (!ticks) halt(critical ? HOLD.critical : heavy ? HOLD.heavy : HOLD.shot, critical);
     },
     spin(wish) {
@@ -352,6 +355,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       powers.landed(e, damage);
       powers.brand(e);
       enemies.hurt(e, damage, player.pos.x, player.pos.z, swing.push, swing.breaks ? 2 : swing.heavy);
+      if (breaker > 0 && enemies.undo(e)) breaker = 0;
       if (answering && e.alive && !e.def.boss) enemies.stagger(e, e.def.stagger * 2);
     }
     if (landed) {
@@ -378,11 +382,23 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     return true;
   }
 
+  /** Seconds each dodge takes to come back. */
+  const restOf = () => dodge.rest * (1 - perks.roll);
+  function refill() {
+    dodges.left = dodge.charges;
+    dodges.wait = 0;
+  }
+
   function roll(wish) {
+    if (dodges.left < 1) {
+      events.denied('dodge', 'cooling');
+      return;
+    }
     if (!attributes.effort(dodge.vigor * (1 - perks.roll))) {
       events.tired();
       return;
     }
+    if (dodges.left-- === dodge.charges) dodges.wait = restOf();
     const moving = wish.x !== 0 || wish.z !== 0;
     const yaw = moving ? Math.atan2(wish.x, wish.z) : player.yaw + Math.PI; // without a direction, backwards
     drive[0] = Math.sin(yaw) * dodge.speed;
@@ -411,8 +427,16 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     get dead() { return target.dead; },
     /** What the player keeps facing with free hands: the locked enemy, where they look, or null for wherever they go. */
     facing: (wish) => (lock.target ? yawTo(lock.target) : wish.look ?? null),
-    attack() { queued = COMBAT.buffer; },
-    dodge() { queuedDodge = COMBAT.buffer; },
+    /** Both hands are for swimming. */
+    attack() { if (!player.swimming) queued = COMBAT.buffer; },
+    dodge() {
+      if (player.swimming) return;
+      if (dodges.left < 1 && dodges.wait > COMBAT.buffer) events.denied('dodge', 'cooling');
+      else queuedDodge = COMBAT.buffer;
+    },
+    dodges,
+    /** Seconds each dodge takes to come back, for the bar. */
+    get dodgeRest() { return restOf(); },
     /** `key`: one of KEYS. */
     power(key) { powers.ask(key); },
     /** Part of the usual pace that is left to the feet while the hands are busy with a blow. */
@@ -520,6 +544,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       state.blocking = false;
       actions.stance = null;
       queued = queuedDodge = driveTime = mercy = heldFor = 0;
+      refill();
       powers.reset();
       holdSpent = false;
       swing = null;
@@ -530,9 +555,11 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       shellRest = Math.max(0, shellRest - dt);
       queued = Math.max(0, queued - dt);
       queuedDodge = Math.max(0, queuedDodge - dt);
+      if (dodges.left < dodge.charges && (dodges.wait -= dt) <= 0) dodges.wait = ++dodges.left < dodge.charges ? restOf() : 0;
       counterTime = Math.max(0, counterTime - dt);
       mercy = Math.max(0, mercy - dt);
       sinceHalt += dt;
+      breaker = Math.max(0, breaker - dt);
       if (held) heldFor += dt;
       else {
         heldFor = 0;
@@ -634,7 +661,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
         player.pos.z += dz * over * (1 - give);
         e.pos.x -= dx * over * give;
         e.pos.z -= dz * over * give;
-        world.resolve(player.pos, player.vel, PLAYER.radius);
+        world.resolve(player.pos, player.vel, PLAYER.radius, !player.ride);
       }
     },
   };
@@ -677,6 +704,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     const [least, most] = CHARGE.damage;
     release.damage = (least + (most - least) * ((power - CHARGE.least) / (1 - CHARGE.least))) * stats.charged;
     release.breaks = power === 1;
+    if (release.breaks) breaker = COMBAT.breaker;
     const { charged } = hero.def.basic;
     if (charged) throwShot(wish, charged, release.damage);
     else startSwing(wish, release);

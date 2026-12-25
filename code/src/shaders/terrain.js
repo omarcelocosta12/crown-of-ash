@@ -95,14 +95,17 @@ vec4 cover(vec2 p, float scale, float layer) {
   grass *= (0.93 + 0.14 * fine) * mix(vec3(1.0), blades.rgb, 0.8);
   vec3 litter = mix(uEarthDark, uGrassDry, 0.25 + 0.5 * grain);
   vec3 earth = mix(uEarthDark, uEarth, 0.15 + 0.85 * smoothstep(0.2, 0.8, grain));
-  earth = mix(earth, vec3(dot(earth, vec3(0.333))), 0.22) * (0.86 + 0.3 * vnoise(p * 9.0));
+  earth = mix(earth, vec3(dot(earth, vec3(0.333))), 0.22) * (0.93 + 0.14 * vnoise(p * 5.0));
   earth = mix(earth, uRed * (0.7 + 0.5 * grain), region.g * 0.55);
-  // Pebbles: one per grid cell, some cells empty.
-  vec2 cell = floor(p * 2.7);
+  // Flat stones trodden into the earth: a few, broad, one to a cell of the grid at most.
+  vec2 cell = floor(p * 1.15);
   float pick = hash21(cell);
-  vec2 middle = vec2(0.3) + 0.4 * vec2(hash21(cell + 3.1), hash21(cell + 7.7));
-  float pebble = 1.0 - smoothstep(0.7, 1.0, length((fract(p * 2.7) - middle) * vec2(1.0, 1.35)) / (0.09 + 0.14 * fract(pick * 7.0)));
-  earth = mix(earth, uStone * (0.7 + 0.5 * fract(pick * 13.0)), pebble * step(0.52, pick) * ${pebbles.toFixed(2)});
+  vec2 middle = vec2(0.32) + 0.36 * vec2(hash21(cell + 3.1), hash21(cell + 7.7));
+  vec2 off = (fract(p * 1.15) - middle) * vec2(1.0, 1.0 + 0.5 * fract(pick * 5.0));
+  off += 0.09 * (vec2(vnoise(p * 6.0), vnoise(p * 6.0 + 31.0)) - 0.5); // no two of the same outline, and none a coin
+  float pebble = 1.0 - smoothstep(0.7, 1.0, length(off) / (0.12 + 0.17 * fract(pick * 7.0)));
+  pebble *= step(0.6, pick) * smoothstep(0.42, 0.62, vnoise(p * 0.23 + 11.0)); // here and there, with bare earth between
+  earth = mix(earth, mix(earth, uStone, 0.62) * (0.8 + 0.3 * fract(pick * 13.0)) * (1.0 - 0.9 * off.y), pebble * ${pebbles.toFixed(2)});
   earth *= mix(vec3(1.0), soil.rgb, 0.75);
   litter *= soil.rgb;
   vec3 ground = mix(grass, litter, smoothstep(0.35, 0.75, mask.g + (grain - 0.5) * 0.6) * 0.8);

@@ -38,8 +38,8 @@ export function createCollisionWorld(first, half = 210) {
   }
   for (const c of colliders) add(c);
 
-  /** Pushes `pos` out of every solid and removes the inward part of `vel`, so it slides. */
-  function resolve(pos, vel, radius) {
+  /** Pushes `pos` out of every solid and removes the inward part of `vel`, so it slides. `swimmer`: deep water does not stop it. */
+  function resolve(pos, vel, radius, swimmer = false) {
     let touched = false;
     for (let pass = 0; pass < 5; pass++) {
       const list = solids.cell(pos.x, pos.z);
@@ -104,7 +104,7 @@ export function createCollisionWorld(first, half = 210) {
         }
         moved = touched = true;
       }
-      for (let i = 0; i < fields.length; i++) if (fields[i].push(pos, vel)) moved = touched = true;
+      for (let i = 0; i < fields.length; i++) if (!(swimmer && fields[i].swim) && fields[i].push(pos, vel)) moved = touched = true;
       if (!moved) break;
     }
     return touched;
@@ -210,6 +210,12 @@ export function createCollisionWorld(first, half = 210) {
     for (let i = 0; i < fields.length; i++) most = Math.max(most, fields[i].depth(x, z));
     return most;
   }
+  /** Metres of water the hero can swim in. */
+  function swim(x, z) {
+    let most = 0;
+    for (let i = 0; i < fields.length; i++) if (fields[i].swim) most = Math.max(most, fields[i].depth(x, z));
+    return most;
+  }
 
   /** What a zone brings with it the first time someone goes there. */
   function extend(list) {
@@ -219,5 +225,5 @@ export function createCollisionWorld(first, half = 210) {
     }
   }
 
-  return { colliders, resolve, castCamera, blocks, clear, depth, solids, extend };
+  return { colliders, resolve, castCamera, blocks, clear, depth, swim, solids, extend };
 }

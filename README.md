@@ -13,13 +13,16 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 | ![The Long Evening, a tavern full of people](media/taverna.jpg) | ![A rider crossing Goldenvale](media/galope.jpg) |
 | ![The gate of the Cold Tower in the Coldcrown Peaks](media/picos.jpg) | ![Palewillow Marsh at dusk](media/pantano.jpg) |
 | ![The Plateau of Broken Forges](media/planalto.jpg) | ![The Citadel](media/cidadela.jpg) |
+| ![Other wardens in the village square](media/outros.jpg) | ![The Colossus, the first of the great enemies](media/colosso.jpg) |
 
 ## What is in it
 
 - Four lands of 510 × 510 m that you cross on foot or on a mount, with day, night, rain and snow.
-- Nine classes with five abilities each. Enemies paint the ground before they strike, and what is painted is what hurts.
+- Nine classes with five abilities each and a talent tree of three paths. Enemies paint the ground before they strike, and what is painted is what hurts.
 - Five dungeons, each built around one trick: water that rises, valves that move cold fire, sledges that only stop when something stops them.
 - Ores, herbs, fish and eight trades that turn them into gear, meals and potions.
+- Great enemies that gather a blow you have to break, and lose patience if you take too long.
+- Other players on the road, if you say yes: you see each other and you can wave.
 - A village where people work, children play and people look for shelter when it rains.
 - Saves in the browser, and in the cloud for whoever signs in with Google.
 
@@ -31,7 +34,7 @@ The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vi
 
 It is published on Cloudflare Workers, with a D1 database for the online saves.
 
-More than 650 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
+More than 740 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
 
 ## What you can read here
 

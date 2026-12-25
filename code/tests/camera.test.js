@@ -30,6 +30,20 @@ function createSim(w = world, ground = groundHeight) {
   return { player, camera, follow, frame };
 }
 
+test('against somebody very tall it stands further back, and comes home afterwards', () => {
+  const { player, camera, follow, frame } = createSim(createCollisionWorld([]), () => 0);
+  const still = { x: 0, z: 0 };
+  const far = () => Math.hypot(camera.position.x - player.view.x, camera.position.z - player.view.z);
+  for (let i = 0; i < 60; i++) frame(1 / 60, still);
+  const [usual, height] = [far(), camera.position.y];
+  follow.giant = 5.5;
+  for (let i = 0; i < 300; i++) frame(1 / 60, still);
+  assert.ok(far() > usual + 2 && camera.position.y > height + 0.5, `${usual} to ${far()}`);
+  follow.giant = 1.9;
+  for (let i = 0; i < 300; i++) frame(1 / 60, still);
+  assert.ok(Math.abs(far() - usual) < 0.05);
+});
+
 test('no jitter between camera and player when frame times are uneven', () => {
   const empty = createCollisionWorld([]);
   const random = createRandom(5);

@@ -241,26 +241,28 @@ function keyboard() {
   return { input, send, press, release, read };
 }
 
-test('L runs on its own until L, W, S or a window', () => {
+test('Num Lock or Z runs on its own until pressed again, W, S or a window', () => {
   const { input, press, release, read } = keyboard();
   const tap = (code) => { press(code); release(code); };
-  tap('KeyL');
+  for (const auto of ['NumLock', 'KeyZ']) {
+  tap(auto);
   assert.deepEqual(read(), [0, 1]);
   press('KeyD');
   assert.deepEqual(read(), [1, 1], 'it can still be steered');
   release('KeyD');
-  tap('KeyL');
+  tap(auto);
   assert.deepEqual(read(), [0, 0]);
   for (const stop of ['KeyW', 'KeyS']) {
-    tap('KeyL');
+    tap(auto);
     press(stop);
     assert.deepEqual(read(), [0, stop === 'KeyW' ? 1 : -1]);
     release(stop);
     assert.deepEqual(read(), [0, 0], stop);
   }
-  tap('KeyL');
+  tap(auto);
   input.clear(); // what every window does
   assert.deepEqual(read(), [0, 0]);
+  }
 });
 
 test('the right button turns the character, and the left one still attacks meanwhile', () => {

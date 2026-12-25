@@ -31,6 +31,8 @@ export function createThirdPersonCamera(camera, world, groundHeight, player, red
   const look = { x: 0, y: 0, z: 0 };
   const pivot = { x: view.x, y: view.y + CAMERA.pivotHeight, z: view.z };
   const last = { ...pivot };
+  let tall = 0; // the great enemy it is fighting, in metres
+  let towering = 0;
   let raised = 0; // on a saddle it looks from higher up, and from further away
 
   function orbit(dx, dy) {
@@ -99,9 +101,10 @@ export function createThirdPersonCamera(camera, world, groundHeight, player, red
     spin = dt > 0 ? damp(spin, clamp((yaw - before) / dt, -4, 4), 14, dt) : spin;
     pitch = damp(pitch, targetPitch, CAMERA.rotateDamp, dt);
     raised = damp(raised, player.ride ? 1 : 0, CAMERA.zoomDamp * 0.6, dt);
-    distance = damp(distance, targetDistance + CAMERA.saddle.back * raised, CAMERA.zoomDamp, dt);
+    towering = damp(towering, clamp((tall - CAMERA.giant.from) / (CAMERA.giant.full - CAMERA.giant.from), 0, 1), reducedMotion ? 60 : CAMERA.giant.damp, dt);
+    distance = damp(distance, targetDistance + CAMERA.saddle.back * raised + CAMERA.giant.back * towering, CAMERA.zoomDamp, dt);
 
-    const goalY = view.y + CAMERA.pivotHeight + CAMERA.saddle.up * raised;
+    const goalY = view.y + CAMERA.pivotHeight + CAMERA.saddle.up * raised + CAMERA.giant.up * towering;
     pivot.x = dampMoving(pivot.x, last.x, view.x, CAMERA.followDamp, dt);
     pivot.z = dampMoving(pivot.z, last.z, view.z, CAMERA.followDamp, dt);
     pivot.y = dampMoving(pivot.y, last.y, goalY, CAMERA.followDampY, dt);
@@ -253,6 +256,8 @@ export function createThirdPersonCamera(camera, world, groundHeight, player, red
     get yaw() {
       return yaw;
     },
+    /** How tall the great enemy is that the player is fighting, or 0: it stands further back for that one. */
+    set giant(height) { tall = height; },
     /** Whether it is on its way round to somebody. */
     get gliding() { return glide !== null || (talking && CAMERA.aside.down - bow > 0.001); },
     /** The conversation is over: it looks ahead again. */

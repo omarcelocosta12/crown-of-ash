@@ -69,6 +69,25 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 geometry
 }`);
 }
 
+/**
+ * The light of a painted figure, just before the end of a Lambert shader: light and shade are in its paint already, so the sun of the
+ * game only leans on them. White steel does not burn and the side in shade keeps its colours. `but`: what has a light of its own (0 to 1).
+ */
+/** Keeps the strongest of the three colours of `v` under what the screen can show, with the other two in proportion: a low sun turns no skin white nor any cloth pink. */
+export const unburnt = (v) => /* glsl */ `{ float most = max(${v}.r, max(${v}.g, ${v}.b)); if (most > ${SHADING.figure.calm.toFixed(3)}) ${v} *= (${SHADING.figure.calm.toFixed(3)} + ${(SHADING.figure.top - SHADING.figure.calm).toFixed(3)} * (1.0 - exp((${SHADING.figure.calm.toFixed(3)} - most) / ${(SHADING.figure.top - SHADING.figure.calm).toFixed(3)}))) / most; }`;
+export const figureLight = (but = '0.0') => /* glsl */ `
+{
+  const vec3 W = vec3(0.2126, 0.7152, 0.0722);
+  vec3 own = max(diffuseColor.rgb, vec3(0.004));
+  vec3 light = (outgoingLight - totalEmissiveRadiance) / own;
+  float had = max(dot(light, W), 0.0001);
+  float now = ${SHADING.figure.full.toFixed(3)} * (1.0 - exp(-had * ${SHADING.figure.gain.toFixed(3)})) + ${SHADING.figure.lift.toFixed(3)} * smoothstep(0.0, 0.3, had);
+  vec3 seen = own * light * (now / had);
+  seen = max(mix(vec3(dot(seen, W)), seen, ${SHADING.figure.colour.toFixed(3)}), vec3(0.0));
+  ${unburnt('seen')}
+  outgoingLight = mix(seen + totalEmissiveRadiance, outgoingLight, ${but});
+}`;
+
 /** Adds the surface to a Lambert material whose geometry comes from the Builder. */
 export function addSurface(shader) {
   surfaceUniforms.uSurfaces.value = surfaceTexture();

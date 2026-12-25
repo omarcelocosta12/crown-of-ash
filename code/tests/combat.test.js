@@ -8,51 +8,12 @@ import { ZONE_IDS } from '../src/data/zoneConnections.js';
 import { AI, ENEMIES, SPAWNS } from '../src/enemies/enemyData.js';
 import { STORY_FLAGS } from '../src/narrative/storyFlags.js';
 import { groundHeight, riverDistance, slopeAt } from '../src/world/ground.js';
-import * as fundicao from '../src/world/dungeons/fundicao/map.js';
-import * as raiz from '../src/world/dungeons/raiz/map.js';
-import { toWorld } from '../src/world/spaces.js';
 import { createHeadless } from './helpers.js';
+import { duel } from './duels.js';
 
 const dt = PHYSICS.step;
 const still = { x: 0, z: 0 };
 /** The middle of the last room of each dungeon: dry, flat and with nothing that hurts by itself. */
-const HEARTS = { picos: { x: -78, z: 102 }, raizProfanada: raiz.HEART, [fundicao.FUNDICAO]: fundicao.HEART };
-
-/** The player next to one creature, with all the others out of the way. */
-function duel(type, distance = 1.4) {
-  const h = createHeadless();
-  const CITADEL = ['jurado', 'acolito', 'sentinela', 'carcereiro', 'ecoAbismo', 'reflexo', 'valerio'];
-  const { enemies } = h.game.combat;
-  const here = () => enemies.list.some((q) => q.type === type && q.alive);
-  if ((ENEMIES[type].ash && type !== 'sargento' && !CITADEL.includes(type)) || ENEMIES[type].alpha) enemies.summon(type, 20, 30, 'duelo'); // the Pale Tide and the old ones come only when they are called
-  if (type === 'general' || type === 'sargento' || CITADEL.includes(type)) { // those of the Bastion and the Citadel come to the square: up there the ice, the cold and the rules take part
-    enemies.settle('meet', [{ type, x: PLAYER.spawn.x, z: PLAYER.spawn.z + 6, count: 1, spread: 3, group: 'meet', yaw: 0 }], {}, 1, { wanderers: {}, posts: [], good: () => true });
-    enemies.show('meet');
-  }
-  if (!here()) { // it lives in the Marsh, in the garden under it, or on the Plateau
-    h.game.flags.set(STORY_FLAGS.ACT1_M1_CLEARED);
-    h.game.flags.swear('ordem');
-    h.game.flags.set(STORY_FLAGS.ACT2_PANTANO_GATE_OPENED);
-    if (ENEMIES[type].night) h.game.clock.set(23);
-    for (const road of ['valdourado_to_pantano', 'pantano_to_m2', 'm2_to_pantano', 'pantano_to_valdourado', 'valdourado_to_planalto']) {
-      h.game.go(road);
-      h.run(0.1);
-      if (here()) break;
-    }
-    if (!enemies.list.some((q) => q.type === type)) h.game.load({ ...JSON.parse(JSON.stringify(h.game.save())), zone: fundicao.FUNDICAO }); // or in the Foundry
-    if (!enemies.list.some((q) => q.type === type)) h.game.load({ ...JSON.parse(JSON.stringify(h.game.save())), zone: 'picos' }); // or in the Peaks
-    h.run(1.6); // nothing hurts right after arriving
-    h.log.length = 0;
-  }
-  const e = enemies.list.find((q) => q.type === type && q.alive);
-  e.truce = false; // the patrols of the border keep the peace until somebody breaks it
-  const heart = HEARTS[h.game.zone];
-  if (heart) for (const o of [e.pos, e.prev, e.home]) Object.assign(o, toWorld(h.game.zone, heart.x, heart.z)); // black water, slag and hammers have tests of their own
-  for (const o of enemies.list) if (o !== e) { o.alive = false; o.respawn = Infinity; }
-  const spot = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k / 8) * Math.PI * 2).map((a) => ({ a, x: e.pos.x + Math.sin(a) * (distance + e.def.radius), z: e.pos.z + Math.cos(a) * (distance + e.def.radius) })).find((p) => !h.world.resolve({ x: p.x, z: p.z }, still, 0.5));
-  h.player.teleport(spot.x, spot.z, spot.a + Math.PI);
-  return { ...h, combat: h.game.combat, e };
-}
 
 test('creatures start on free ground, away from the village and the water', () => {
   const { game, world } = createHeadless();
@@ -135,30 +96,6 @@ test('a blow in the air keeps the jump going', () => {
   assert.ok(Math.hypot(player.vel.x, player.vel.z) > PLAYER.runSpeed * 0.95);
 });
 
-test('locked on, there is time to back away from, or to run around, every blow that warns on the ground', () => {
-  for (const type of Object.keys(ENEMIES)) {
-    for (const a of ENEMIES[type].attacks.filter((q) => q.zone)) {
-      for (const way of ['back', 'around', 'still']) {
-        const { game, player, world, combat, e, run } = duel(type);
-        world.resolve = () => false; // open ground
-        const d = e.def.radius + PLAYER.radius + (a.range - PLAYER.radius) * 0.65;
-        player.teleport(e.pos.x, e.pos.z + d, Math.PI);
-        run(dt);
-        Object.assign(e, { yaw: 0, attack: a, state: 'windup', time: 0 });
-        for (let t = 0; e.state !== 'recover' && t < 4; t += dt) {
-          const x = player.pos.x - e.pos.x;
-          const z = player.pos.z - e.pos.z;
-          const l = Math.hypot(x, z);
-          const wish = t < 0.35 || way === 'still' ? still : way === 'back' ? { x: x / l, z: z / l } : { x: -z / l, z: x / l };
-          if (t > 0.35 && !combat.lock.target) combat.lock.next(player.yaw);
-          game.step(dt, wish, false, false);
-        }
-        assert.equal(game.attributes.hp === game.attributes.maxHp, way !== 'still', `${type} ${a.id}, ${way}`);
-      }
-    }
-  }
-});
-
 test('rolling avoids damage at the right moment and costs vigour', () => {
   const { combat, game, run } = duel('garranho');
   combat.dodge();
@@ -197,32 +134,6 @@ test('shield: reduces damage from the front only; a good parry staggers', () => 
   assert.equal(combat.damage(30, ...front(-2), foe), 'hurt');
 });
 
-test('each creature notices, warns before striking, hits someone who stands still, and dies', () => {
-  for (const type of Object.keys(ENEMIES).filter((t) => !ENEMIES[t].still)) {
-    const { game, e, run, log, combat } = duel(type, type === 'fogo' ? 7 : 3);
-    if (e.def.calls) e.phase = e.def.calls.times; // calling others and going under the ground have tests of their own (plateau)
-    if (e.def.burrow) e.veil = 99;
-    e.yaw = Math.atan2(game.combat.target.pos.x - e.pos.x, game.combat.target.pos.z - e.pos.z);
-    let windup = 0;
-    let states = new Set();
-    for (let i = 0; i < 60 * 14 && game.attributes.hp === game.attributes.maxHp; i++) {
-      run(dt);
-      states.add(e.state);
-      if (e.state === 'windup') windup += dt;
-    }
-    assert.ok(game.attributes.hp < game.attributes.maxHp, `${type} never hit; states ${[...states]}`);
-    assert.ok(windup > 0.45, `${type} warned for ${windup} s`);
-    assert.ok(states.has('alert') && states.has('windup'));
-    combat.enemies.hurt(e, 1e4, 0, 0, 1);
-    for (let k = 0; k < (e.def.phases?.length ?? (e.def.change || e.def.again ? 1 : 0)); k++) { // halfway it stops and changes, or it only seemed dead
-      for (let i = 0; i < 60 * (e.def.again ? 4 : e.def.change + 0.5); i++) { game.attributes.restore(); run(dt); }
-      combat.enemies.hurt(e, 1e4, 0, 0, 1);
-    }
-    assert.equal(e.alive, false);
-    assert.equal(log.filter(([n]) => n === 'killed').length, 1);
-  }
-});
-
 test('the ring of the guardian can be jumped over', () => {
   const { combat, game, player, e } = duel('colosso', 4);
   combat.enemies.stagger(e, 60);
@@ -239,7 +150,7 @@ test('the ring of the guardian can be jumped over', () => {
   assert.equal(game.attributes.hp, game.attributes.maxHp);
   combat.waves.start(e, attack);
   for (let i = 0; i < 120; i++) game.step(dt, still, false, false);
-  assert.ok(Math.abs(game.attributes.maxHp - game.attributes.hp - attack.damage * COMBAT.peril.valdourado * game.progression.stats.taken) < 1e-6);
+  assert.ok(Math.abs(game.attributes.maxHp - game.attributes.hp - attack.damage * ENEMIES.colosso.peril * game.progression.stats.taken) < 1e-6);
 });
 
 test('danger grows from land to land, and the great ones have a limit of their own', () => {
@@ -247,7 +158,7 @@ test('danger grows from land to land, and the great ones have a limit of their o
   const road = [valdourado, criptaEclipse, pantano, planalto, picos, cidadelaCinza];
   for (let i = 1; i < road.length; i++) assert.ok(road[i] > road[i - 1]);
   assert.ok(raizProfanada > pantano && fundicaoObsidiana > planalto && bastiaoFrio > picos);
-  assert.ok(boss < criptaEclipse && ENEMIES.general.peril === 1);
+  assert.ok(boss < criptaEclipse && ENEMIES.general.peril <= 1); // the fights of the great ones are long: some have a limit below it
   for (const zone of Object.values(ZONE_IDS)) if (zone !== ZONE_IDS.FENDA_ABISMO) assert.ok(COMBAT.peril[zone] >= 1, zone); // nobody has built the Rift yet
 });
 
@@ -416,4 +327,32 @@ test('whoever throws things gives up when nothing it throws can arrive', () => {
     longest = Math.max(longest, run);
   }
   assert.ok(longest < 20, `${longest.toFixed(1)} s of a chase that leads nowhere`);
+});
+
+test('two dodges can follow one another; the third waits until one is back, and they come back one at a time', () => {
+  const { combat, game, log, run } = duel('garranho');
+  const { charges, rest } = COMBAT.dodge;
+  const once = () => {
+    game.attributes.vigor = game.attributes.maxVigor;
+    game.attributes.hp = game.attributes.maxHp;
+    const before = game.actions.count;
+    combat.dodge();
+    run(0.7);
+    return game.actions.count > before && log.filter(([n]) => n === 'rolled').length;
+  };
+  for (let i = 1; i <= charges; i++) assert.equal(once(), i);
+  assert.equal(combat.dodges.left, 0);
+  const denied = () => log.filter(([n, key]) => n === 'denied' && key === 'dodge').length;
+  once();
+  assert.equal(log.filter(([n]) => n === 'rolled').length, charges, 'the third does not go out');
+  assert.equal(denied(), 1, 'and it says so');
+  run(rest - combat.dodges.wait > 0 ? combat.dodges.wait + 0.05 : rest);
+  assert.equal(combat.dodges.left, 1, 'one is back');
+  run(rest + 0.05);
+  assert.equal(combat.dodges.left, charges, 'and then the other');
+  assert.equal(combat.dodges.wait, 0);
+  combat.dodge();
+  run(0.1);
+  combat.reset();
+  assert.equal(combat.dodges.left, charges, 'whole again after falling or loading');
 });

@@ -1,0 +1,136 @@
+// The painted look shared by everything that is lit: a soft step from light to shade, cold shadows
+// and warm light, plus the surface of each piece (core/surfaces.js) and the light its neighbours hide.
+import * as THREE from 'three';
+import { surfaceTexture } from '../core/proceduralTextures.js';
+import { SURFACES } from '../core/surfaces.js';
+import { SHADING } from '../config.js';
+
+const COUNT = SURFACES.length;
+export const surfaceUniforms = {
+  uSurfaces: { value: null },
+  uLayers: { value: SURFACES.map((s) => new THREE.Vector3(s.strength, s.bump, s.gloss)) },
+  uRelief: { value: SHADING.relief }, // 0 on the lowest preset
+  uCarve: { value: 0 }, // High and Ultra: the hollows of stone, wood and ground hold some shade
+  uWet: { value: 0 },
+};
+
+/** Changes the lights of every Lambert material. Called once, before the first one is used. */
+export function paintTheLight() {
+  THREE.ShaderChunk.lights_lambert_pars_fragment = /* glsl */ `
+varying vec3 vViewPosition;
+float surfaceHidden = 0.0; // light hidden by what is around, 0 to 1
+float surfaceGloss = 0.0;
+float surfaceSun = 1.0; // of the sun that gets here, where the shadow map does not reach
+float surfaceThin = 0.0; // 1 for leaves: the sun shows through them
+
+struct LambertMaterial {
+  vec3 diffuseColor;
+  float specularStrength;
+};
+
+void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
+  float facing = dot(geometryNormal, directLight.direction);
+  // Half Lambert with a gentle step: round shapes keep a clear lit side.
+  float ramp = smoothstep(${SHADING.ramp[0].toFixed(3)}, ${SHADING.ramp[1].toFixed(3)}, facing * 0.5 + 0.5);
+  vec3 irradiance = ramp * directLight.color * (1.0 - 0.45 * surfaceHidden) * surfaceSun;
+  // A warm band where light turns into shade, as if it went a little under the skin.
+  float band = ramp * (1.0 - ramp) * 4.0;
+  irradiance *= mix(vec3(1.0), vec3(1.1, 0.97, 0.9), band * ${SHADING.band.toFixed(3)});
+  reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor);
+  if (surfaceThin > 0.0) {
+    float through = pow(saturate(dot(geometryViewDir, -directLight.direction)), 3.0) * (1.0 - 0.6 * ramp);
+    reflectedLight.directDiffuse += directLight.color * vec3(1.0, 0.95, 0.5) * through * surfaceThin * 0.55 * BRDF_Lambert(material.diffuseColor);
+  }
+  if (surfaceGloss > 0.0) {
+    vec3 halfway = normalize(directLight.direction + geometryViewDir);
+    float shine = pow(saturate(dot(geometryNormal, halfway)), 14.0 + 60.0 * surfaceGloss);
+    reflectedLight.directDiffuse += directLight.color * ramp * shine * surfaceGloss * 0.12 * (0.35 + material.diffuseColor);
+  }
+}
+
+void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
+  // The hidden corners do not go grey: they go violet.
+  vec3 dim = mix(vec3(1.0), vec3(${SHADING.hidden.map((v) => v.toFixed(3)).join(', ')}), surfaceHidden);
+  reflectedLight.indirectDiffuse += irradiance * dim * BRDF_Lambert(material.diffuseColor);
+}
+
+#define RE_Direct RE_Direct_Lambert
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
+`;
+  const { lambert } = THREE.ShaderLib;
+  const sum = /vec3 outgoingLight = [^;]+;/;
+  if (!sum.test(lambert.fragmentShader)) throw new Error('The Lambert shader of Three.js has changed');
+  lambert.fragmentShader = lambert.fragmentShader.replace(sum, (line) => `${line}
+{
+  const vec3 WEIGHTS = vec3(0.3, 0.59, 0.11);
+  float lit = dot(reflectedLight.directDiffuse, WEIGHTS);
+  lit /= lit + dot(reflectedLight.indirectDiffuse, WEIGHTS) + 1e-4;
+  outgoingLight *= mix(vec3(${SHADING.shade.map((v) => v.toFixed(3)).join(', ')}), vec3(${SHADING.light.map((v) => v.toFixed(3)).join(', ')}), smoothstep(0.1, 0.75, lit));
+}`);
+}
+
+/** Adds the surface to a Lambert material whose geometry comes from the Builder. */
+export function addSurface(shader) {
+  surfaceUniforms.uSurfaces.value = surfaceTexture();
+  Object.assign(shader.uniforms, surfaceUniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>
+attribute vec4 aSurface;
+varying vec2 vSurfaceUv;
+varying float vHidden;
+flat varying float vLayer;
+flat varying vec3 vLook;
+uniform vec3 uLayers[${COUNT}];`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+vSurfaceUv = uv;
+#ifdef USE_INSTANCING
+  // Each copy starts at another place of the texture.
+  vSurfaceUv = uv * length(instanceMatrix[0].xyz) + fract(instanceMatrix[3].xz * vec2(0.37, 0.73));
+#endif
+vLayer = aSurface.x;
+vHidden = aSurface.y / 255.0;
+vLook = uLayers[int(aSurface.x)];`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+uniform sampler2DArray uSurfaces;
+uniform float uRelief, uCarve, uWet;
+varying vec2 vSurfaceUv;
+varying float vHidden;
+flat varying float vLayer;
+flat varying vec3 vLook;
+float surfaceHeight = 0.5;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec4 surface = texture(uSurfaces, vec3(vSurfaceUv, vLayer));
+  surfaceHeight = surface.a;
+  diffuseColor.rgb *= mix(vec3(1.0), surface.rgb * 2.0, vLook.x);
+  surfaceHidden = vHidden;
+  if (uCarve > 0.0) surfaceHidden = clamp(vHidden + uCarve * (0.42 - surfaceHeight) * min(vLook.y, 1.2) * ${SHADING.carve.hollow.toFixed(2)} * (1.0 - smoothstep(18.0, 40.0, length(vViewPosition))), 0.0, 1.0);
+  surfaceGloss = vLook.z + uWet * 0.3;
+}`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec2 dx = dFdx(vSurfaceUv);
+vec2 dy = dFdy(vSurfaceUv);
+vec3 px = dFdx(-vViewPosition);
+vec3 py = dFdy(-vViewPosition);
+float reliefWorth = vLook.y;
+float reliefNear = 1.0 - smoothstep(26.0, 44.0, length(vViewPosition));
+if (uRelief * reliefWorth * reliefNear > 0.0) { // leaves have none, and far away nobody sees it
+  // Relief: the slope of the height across the screen, as Three.js does with a bump map.
+  vec2 slope = vec2(textureGrad(uSurfaces, vec3(vSurfaceUv + dx, vLayer), dx, dy).a, textureGrad(uSurfaces, vec3(vSurfaceUv + dy, vLayer), dx, dy).a) - surfaceHeight;
+  slope *= uRelief * vLook.y;
+  slope *= reliefNear;
+  vec3 r1 = cross(py, normal);
+  vec3 r2 = cross(normal, px);
+  float area = dot(px, r1) * faceDirection;
+  normal = normalize(abs(area) * normal - sign(area) * (slope.x * r1 + slope.y * r2));
+}`);
+}
+
+/** For everything that stands still and is not see-through. */
+export function createSolidMaterial(params) {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...params });
+  material.onBeforeCompile = addSurface;
+  material.customProgramCacheKey = () => 'solid';
+  return material;
+}

@@ -1,0 +1,61 @@
+# Crown of Ash
+
+A 3D fantasy RPG that runs in the browser. Four lands, nine classes, five dungeons and a story with an ending. No download and no account.
+
+### [▶ Play it now](https://crown-of-ash.crownofash.workers.dev) · [See the trailer page](https://crown-of-ash.crownofash.workers.dev/apresentacao/)
+
+You need a computer with a mouse and a keyboard. Chrome is the browser it has been tested in most.
+
+[![Running, fighting and crossing the four lands](media/opening.gif)](https://crown-of-ash.crownofash.workers.dev/apresentacao/)
+
+| | |
+|---|---|
+| ![The Long Evening, a tavern full of people](media/taverna.jpg) | ![A rider crossing Goldenvale](media/galope.jpg) |
+| ![The gate of the Cold Tower in the Coldcrown Peaks](media/picos.jpg) | ![Palewillow Marsh at dusk](media/pantano.jpg) |
+| ![The Plateau of Broken Forges](media/planalto.jpg) | ![The Citadel](media/cidadela.jpg) |
+
+## What is in it
+
+- Four lands of 510 × 510 m that you cross on foot or on a mount, with day, night, rain and snow.
+- Nine classes with five abilities each. Enemies paint the ground before they strike, and what is painted is what hurts.
+- Five dungeons, each built around one trick: water that rises, valves that move cold fire, sledges that only stop when something stops them.
+- Ores, herbs, fish and eight trades that turn them into gear, meals and potions.
+- A village where people work, children play and people look for shelter when it rains.
+- Saves in the browser, and in the cloud for whoever signs in with Google.
+
+## How it is made
+
+The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vite. There is no game engine and no physics library. Terrain, buildings, plants, water, sky and effects are generated in code when the page loads. The characters come from Blender scripts and from licensed packs.
+
+It is published on Cloudflare Workers, with a D1 database for the online saves.
+
+More than 650 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
+
+## What you can read here
+
+This repository is a window, not the whole game. The files in [`code/`](code/) are copies of parts I like, and they do not run by themselves.
+
+| Where | What it does |
+|---|---|
+| [`src/camera/thirdPerson.js`](code/src/camera/thirdPerson.js) | the camera: it follows, climbs when there is a wall behind it, and never moves by itself while you hold the mouse |
+| [`src/player/controller.js`](code/src/player/controller.js) | movement: running, sidestepping, jumping, slopes, ice and deep water |
+| [`src/core/collision.js`](code/src/core/collision.js) | collisions, with no physics library |
+| [`src/combat/`](code/src/combat/) | blows, parries, dodges, hit-stop and locking on to a target |
+| [`src/core/composer.js`](code/src/core/composer.js) | the picture: HDR with four samples, corner shade, glow, grading and smoothing |
+| [`src/shaders/`](code/src/shaders/) | water, ground, painted light, shadows, wind and the trail of a blade |
+| [`src/world/fourLegs.js`](code/src/world/fourLegs.js) | how a deer or a dog walks without its feet sliding |
+| [`tests/`](code/tests/) | the tests of the camera, the controls and the combat; `fairness.test.js` checks that every attack warns you in time to avoid it |
+
+The full source, the models, the music, the story and the server stay in a private repository.
+
+## Em português
+
+RPG 3D que corre no browser, feito com Three.js: quatro terras, nove classes, cinco masmorras e uma história com fim. [Joga aqui](https://crown-of-ash.crownofash.workers.dev), num computador com rato e teclado. Este repositório é uma montra com imagens e partes do código; o jogo completo está num repositório privado.
+
+## Credits
+
+Created and directed by Marcelo Costa. Code, words and worlds written with Claude, by Anthropic. Voices and sounds by ElevenLabs; music by Google Gemini and ElevenLabs. The packs and artists behind the characters are named in the game, under Credits.
+
+## Rights
+
+© 2026 Marcelo Costa. All rights reserved. You may read this code and link to it. Please ask before you copy, change or publish any of it, or of the pictures. See [LICENSE](LICENSE).

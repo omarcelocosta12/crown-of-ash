@@ -1,7 +1,7 @@
 // How the character moves: speeds, how fast it answers, the air, where it faces.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMBAT, PHYSICS, PLAYER } from '../src/config.js';
+import { COMBAT, PHYSICS, PLAYER, POINTER } from '../src/config.js';
 import { createCollisionWorld, box } from '../src/core/collision.js';
 import { angleDelta } from '../src/core/math.js';
 import { createInput } from '../src/core/input.js';
@@ -221,17 +221,19 @@ test('a blow goes where the player looks, even while running sideways', () => {
 });
 
 /** The input, with a window that only keeps the listeners. */
-function keyboard() {
+function keyboard(lock = null) {
   const heard = {};
   const listen = (type, f) => { (heard[type] ??= []).push(f); };
   const element = { addEventListener: listen, setPointerCapture() {}, classList: { add() {}, remove() {} } };
+  const page = { addEventListener: listen, hidden: false };
   const before = { window: globalThis.window, document: globalThis.document };
   globalThis.window = { addEventListener: listen };
-  globalThis.document = { addEventListener: listen, hidden: false };
-  const input = createInput(element);
+  globalThis.document = page;
+  lock?.(element, page);
+  const input = createInput(element, lock ? () => lock.clock : undefined);
   Object.assign(globalThis, before);
   input.enabled = input.started = true;
-  const send = (type, e) => heard[type].forEach((f) => f({ preventDefault() {}, repeat: false, pointerId: 1, clientX: 0, clientY: 0, ...e }));
+  const send = (type, e) => heard[type].forEach((f) => f({ type, preventDefault() {}, repeat: false, pointerId: 1, clientX: 0, clientY: 0, ...e }));
   const press = (code) => send('keydown', { code });
   const release = (code) => send('keyup', { code });
   const read = () => {
@@ -281,4 +283,141 @@ test('the right button turns the character, and the left one still attacks meanw
   send('pointermove', { button: 2, buttons: 1 });
   read();
   assert.deepEqual([input.turning, input.hold], [false, true]);
+});
+
+/** A browser that holds the mouse: `answer` is what it says to each request ('yes', 'no', 'throw' or 'later'). */
+function locking(answer = 'yes') {
+  const browser = (element, page) => {
+    Object.assign(browser, { element, page });
+    page.pointerLockElement = null;
+    page.exitPointerLock = () => {
+      browser.exits++;
+      page.pointerLockElement = null;
+      browser.changed();
+    };
+    element.setPointerCapture = () => {
+      if (page.pointerLockElement) throw new Error('InvalidStateError');
+      browser.captures++;
+    };
+    element.requestPointerLock = () => {
+      browser.asked++;
+      if (browser.answer === 'throw') throw new Error('NotSupportedError');
+      if (browser.answer === 'no') return { catch: (f) => f(new Error('denied')) };
+      if (browser.answer === 'yes') browser.grant();
+      return undefined; // Safari gives no promise
+    };
+  };
+  return Object.assign(browser, { answer, clock: 10000, asked: 0, exits: 0, captures: 0, changed: () => {}, grant() {
+    browser.page.pointerLockElement = browser.element;
+    browser.changed();
+  } });
+}
+function held(answer) {
+  const browser = locking(answer);
+  const k = keyboard(browser);
+  browser.changed = () => k.send('pointerlockchange', {});
+  const turned = [];
+  k.input.onOrbit = (x, y) => turned.push([x, y]);
+  const drag = (x, more = {}) => k.send('pointermove', { button: -1, buttons: 2, clientX: x, ...more });
+  return { ...k, browser, turned, drag, locked: () => browser.page.pointerLockElement !== null };
+}
+
+test('dragging with the right button holds the mouse in the picture, and a mere click never does', () => {
+  const { input, send, drag, browser, turned, locked, read } = held();
+  send('pointerdown', { button: 2, buttons: 2 });
+  drag(POINTER.after - 2);
+  send('pointerup', { button: 2, buttons: 0 });
+  assert.deepEqual([browser.asked, locked()], [0, false], 'a click with a tremor');
+
+  send('pointerdown', { button: 2, buttons: 2, clientX: 100 });
+  drag(100 + POINTER.after + 4);
+  assert.deepEqual([browser.asked, locked()], [1, true]);
+  send('lostpointercapture', {}); // what taking the lock does to the capture
+  read();
+  assert.equal(input.turning, true, 'the drag goes on');
+  turned.length = 0;
+  drag(110, { movementX: 900, movementY: -900 }); // the first one after the lock can be a jump
+  drag(110, { movementX: 12, movementY: -5 });
+  drag(110, { movementX: 5000, movementY: -5000 });
+  assert.deepEqual(turned, [[12, -5], [POINTER.most, -POINTER.most]], 'by how far the mouse moved, never a wild jump');
+
+  let blows = 0;
+  input.onAttack = () => blows++;
+  send('pointermove', { button: 0, buttons: 3 }); // the left button, while held: asking to capture would throw
+  read();
+  assert.deepEqual([blows, input.hold, input.turning], [1, true, true]);
+  send('pointermove', { button: 0, buttons: 2 });
+
+  send('pointerup', { button: 2, buttons: 0 });
+  read();
+  assert.deepEqual([locked(), browser.exits, input.turning], [false, 1, false], 'the cursor is back when the button goes up');
+});
+
+test('the mouse is let go by a window, by leaving the page and by Escape, and is not asked for again at once', () => {
+  for (const leave of ['clear', 'blur', 'visibilitychange']) {
+    const { input, send, drag, browser, locked, read } = held();
+    send('pointerdown', { button: 2, buttons: 2 });
+    drag(40);
+    assert.ok(locked(), leave);
+    if (leave === 'clear') input.clear();
+    else {
+      browser.page.hidden = true;
+      send(leave, {});
+    }
+    read();
+    assert.deepEqual([locked(), input.turning], [false, false], leave);
+    // Too soon: Chrome would refuse.
+    send('pointerdown', { button: 2, buttons: 2 });
+    drag(90);
+    assert.equal(browser.asked, 1, leave);
+    send('pointerup', { button: 2, buttons: 0 });
+    browser.clock += POINTER.again + 1;
+    send('pointerdown', { button: 2, buttons: 2 });
+    drag(140);
+    assert.deepEqual([browser.asked, locked()], [2, true], leave);
+  }
+
+  const { send, drag, browser, turned, locked, read, input } = held();
+  send('pointerdown', { button: 2, buttons: 2 });
+  drag(40);
+  browser.page.pointerLockElement = null; // Escape: the browser takes it back by itself
+  browser.changed();
+  read();
+  assert.deepEqual([input.turning, browser.exits, browser.captures], [true, 0, 2], 'the button is still down: it turns by the cursor, as before');
+  turned.length = 0;
+  drag(55);
+  assert.deepEqual(turned, [[15, 0]]);
+  assert.equal(browser.asked, 1, 'not while the player may have wanted the cursor');
+  browser.clock += POINTER.wary + 1;
+  drag(60);
+  assert.ok(locked());
+});
+
+test('a browser that refuses to hold the mouse changes nothing', () => {
+  for (const answer of ['no', 'throw']) {
+    const { send, drag, browser, turned, locked, read, input } = held(answer);
+    send('pointerdown', { button: 2, buttons: 2 });
+    drag(30);
+    drag(50);
+    read();
+    assert.deepEqual([turned, locked(), input.turning, browser.asked], [[[30, 0], [20, 0]], false, true, 1], answer);
+    send('lostpointercapture', {});
+    read();
+    assert.equal(input.turning, false, 'and losing the capture ends the drag, as it always did');
+  }
+  // Safari says no with an event.
+  const { send, drag, browser, turned, locked } = held('later');
+  send('pointerdown', { button: 2, buttons: 2 });
+  drag(30);
+  send('pointerlockerror', {});
+  drag(50);
+  assert.deepEqual([turned, locked(), browser.asked], [[[30, 0], [20, 0]], false, 1]);
+
+  // The answer comes after the button went up: given back at once.
+  const late = held('later');
+  late.send('pointerdown', { button: 2, buttons: 2 });
+  late.drag(30);
+  late.send('pointerup', { button: 2, buttons: 0 });
+  late.browser.grant();
+  assert.deepEqual([late.locked(), late.browser.exits], [false, 1]);
 });

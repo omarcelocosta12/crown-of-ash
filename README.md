@@ -26,6 +26,17 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 - A village where people work, children play and people look for shelter when it rains.
 - Saves in the browser, and in the cloud for whoever signs in with Google.
 
+## What is new
+
+**0.24.0, 26 December 2026**
+
+- Villagers, children and soldiers are made on the same bodies as the heroes. They stand straight and look like people of one world.
+- The nine heroes have been made again to one measure, with armour in three levels shaped for each class.
+- The mouse stays inside the game while you turn the camera with the right button.
+- When you fall under the open sky, you wake by the nearest Waystone you have awakened in that land.
+
+The number in the corner of the title screen opens the whole list.
+
 ## How it is made
 
 The work behind this project was organising, directing and guiding AI through something long and complex. I decide where the game goes, play it and ask for corrections. Claude writes the code and models in Blender, and the automated tests have to pass before a version goes out.
@@ -34,7 +45,7 @@ The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vi
 
 It is published on Cloudflare Workers, with a D1 database for the online saves.
 
-More than 740 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
+More than 840 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
 
 ## What you can read here
 

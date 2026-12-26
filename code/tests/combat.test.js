@@ -170,7 +170,8 @@ test('falling: back in the village with full health and everything carried', () 
   assert.equal(game.attributes.hp, 0);
   run(1.4);
   assert.ok(log.some(([n]) => n === 'revived'));
-  assert.ok(Math.hypot(player.pos.x - PLAYER.spawn.x, player.pos.z - PLAYER.spawn.z) < 0.1);
+  const stone = game.waystones.find((w) => w.id === 'vila');
+  assert.ok(Math.hypot(player.pos.x - stone.x, player.pos.z - stone.z) < 3.6, 'by the Waystone of the village');
   assert.deepEqual([game.attributes.hp, game.inventory.count('ferro')], [game.attributes.maxHp, 3]);
 });
 

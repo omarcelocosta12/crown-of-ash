@@ -10,11 +10,12 @@ export function createLockOn({ player, enemies }) {
     loose: false, // chosen with the mouse: blows go to it, but the camera and the feet stay free
     /** First press: whoever is nearest to the middle of the view. Then the others, and none. */
     next(viewYaw) {
-      if (lock.loose) { // the one the mouse chose is held first
+      if (lock.loose && near(lock.target, LOCK.reach)) { // the one the mouse chose is held first
         lock.loose = false;
         seen.add(lock.target.id);
         return lock.target;
       }
+      if (lock.loose) lock.clear(); // too far to be held: whoever is near comes first
       let best = null;
       let bestScore = Infinity;
       for (let i = 0; i < enemies.length; i++) {
@@ -47,7 +48,7 @@ export function createLockOn({ player, enemies }) {
       let nearest = Infinity;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!near(e, LOCK.reach)) continue;
+        if (!near(e, LOCK.click)) continue;
         // Where the line passes closest to the upright middle of the body.
         const x = from.x - e.pos.x;
         const y = from.y - e.pos.y;
@@ -69,7 +70,7 @@ export function createLockOn({ player, enemies }) {
       return best;
     },
     update() {
-      if (lock.target && !near(lock.target, LOCK.leave)) lock.clear();
+      if (lock.target && !near(lock.target, lock.loose ? LOCK.clickLeave : LOCK.leave)) lock.clear();
     },
   };
   return lock;

@@ -20,13 +20,35 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 - Four lands of 510 × 510 m that you cross on foot or on a mount, with day, night, rain and snow.
 - Seven classes with five abilities each and a talent tree of three paths. Enemies paint the ground before they strike, and what is painted is what hurts.
 - Five dungeons, each built around one trick: water that rises, valves that move cold fire, sledges that only stop when something stops them. Once their story is done they can be walked again, at your level or harder.
-- Ores, herbs, fish and eight trades that turn them into gear, meals and potions.
+- Eight trades that grow as you use them, from the pickaxe to the still. They are listed below.
 - Great enemies that gather a blow you have to break, and lose patience if you take too long.
 - Other players on the road, if you say yes: you see each other, you can wave, and you can ask for a duel. The server decides every blow, both fight with the same level and gear, and nobody loses anything.
+- A tavern, three inns, notice boards with new work every morning, and a standing to earn with each of the four peoples.
 - A village where people work, children play and people look for shelter when it rains.
 - Saves in the browser, and in the cloud for whoever signs in with Google.
 
+## The eight trades
+
+![A ranger fishing in the lagoon of Goldenvale](media/fishing.jpg)
+
+| Trade | How you practise it | What it gives |
+|---|---|---|
+| Mining | iron, copper and crystal from the start; tin, mistsilver and black glass once you are better | metal for the forge |
+| Herb lore | herbs, glowcaps, lilies and sap | potions, meals and oils |
+| Fishing | with a rod, at the rivers and the lagoon of Goldenvale; some fish only bite after dark | food, and draughts at the still |
+| Skinning | with a knife, before the creature is gone | hide for grips and linings |
+| Smithing | at Brites's forge | weapons, armour, tools and whetstones |
+| Alchemy | at the still of a hermit | potions, draughts and oils for your weapon |
+| Gemcraft | at Zulmira's wheel, on the Plateau | stones to set, three at a time |
+| Cooking | at any campfire | meals that help you for ten minutes or more |
+
+Each has five ranks. A better hand works faster, gets more and learns more recipes.
+
 ## What is new
+
+**0.25.2, 26 December 2026**
+
+- Click an enemy from much further away to choose it before the fight begins. Whoever you choose always shows its name and health at the top.
 
 **0.25.0, 26 December 2026**
 

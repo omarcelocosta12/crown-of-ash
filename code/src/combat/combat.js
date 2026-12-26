@@ -320,7 +320,8 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     player.face = foe ? yawTo(foe) : ahead;
     swing = null;
     const usual = kind === hero.def.basic.shot;
-    powers.send(hero.def.basic.action, kind, usual ? damage / COMBAT.tempo : damage, 1, 0, back);
+    const { action, strong = action } = hero.def.basic;
+    powers.send(usual ? action : strong, kind, usual ? damage / COMBAT.tempo : damage, 1, 0, back);
     if (usual) actions.rate = COMBAT.tempo * powers.tempo;
   }
 
@@ -428,7 +429,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     apart: null,
     get dead() { return target.dead; },
     /** What the player keeps facing with free hands: the locked enemy, where they look, or null for wherever they go. */
-    facing: (wish) => (lock.target ? yawTo(lock.target) : wish.look ?? null),
+    facing: (wish) => (lock.target && !lock.loose ? yawTo(lock.target) : wish.look ?? null),
     /** Both hands are for swimming. */
     attack() { if (!player.swimming) queued = COMBAT.buffer; },
     dodge() {
@@ -616,7 +617,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       actions.stance = up ? 'block' : null;
       if (up) {
         guardTime += dt;
-        const foe = lock.target ?? aim(player.yaw, 9, 2.2);
+        const foe = (lock.loose ? null : lock.target) ?? aim(player.yaw, 9, 2.2);
         const moving = wish.x !== 0 || wish.z !== 0;
         player.face = foe ? yawTo(foe) : wish.look ?? (moving ? null : player.yaw);
       } else guardRest += dt;
@@ -765,7 +766,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
 }
 
 /** Actions that a fight may interrupt. */
-const ATTACKS = new Set(['slash1', 'slash2', 'slash3', 'heavy', 'spin', 'charge', 'cast', 'shoot', 'stab', 'slam', 'ward', 'rush', 'hurl', 'leap', 'roar', 'call']);
+const ATTACKS = new Set(['slash1', 'slash2', 'slash3', 'heavy', 'spin', 'charge', 'cast', 'blast', 'shoot', 'stab', 'slam', 'ward', 'rush', 'hurl', 'leap', 'roar', 'call']);
 const ARCS = ['slash1', 'slash2', 'slash3']; // the trail each strike leaves
 const BUSY = new Set(['roll', 'hurt', 'stun']);
 const CIVIL = new Set(['mine', 'gather', 'open', 'rest', 'drink', 'whistle']);

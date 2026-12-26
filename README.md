@@ -1,6 +1,6 @@
 # Crown of Ash
 
-A 3D fantasy RPG that runs in the browser. Four lands, nine classes, five dungeons and a story with an ending. No download and no account.
+A 3D fantasy RPG that runs in the browser. Four lands, seven classes, five dungeons and a story with an ending. No download and no account.
 
 ### [▶ Play it now](https://crownofash.app) · [See the trailer page](https://crownofash.app/apresentacao/)
 
@@ -18,7 +18,7 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 ## What is in it
 
 - Four lands of 510 × 510 m that you cross on foot or on a mount, with day, night, rain and snow.
-- Nine classes with five abilities each and a talent tree of three paths. Enemies paint the ground before they strike, and what is painted is what hurts.
+- Seven classes with five abilities each and a talent tree of three paths. Enemies paint the ground before they strike, and what is painted is what hurts.
 - Five dungeons, each built around one trick: water that rises, valves that move cold fire, sledges that only stop when something stops them. Once their story is done they can be walked again, at your level or harder.
 - Ores, herbs, fish and eight trades that turn them into gear, meals and potions.
 - Great enemies that gather a blow you have to break, and lose patience if you take too long.
@@ -28,12 +28,12 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 
 ## What is new
 
-**0.24.0, 26 December 2026**
+**0.25.0, 26 December 2026**
 
-- Villagers, children and soldiers are made on the same bodies as the heroes. They stand straight and look like people of one world.
-- The nine heroes have been made again to one measure, with armour in three levels shaped for each class.
-- The mouse stays inside the game while you turn the camera with the right button.
-- When you fall under the open sky, you wake by the nearest Waystone you have awakened in that land.
+- Every character has been painted again in one drawn style: heroes, armour, villagers, children and soldiers.
+- Seven classes instead of nine. The Paladin's hammer went to the Oracle, who now chooses between a two-handed warhammer and a mace. A Rogue goes on as a Ranger, with the same level and belongings.
+- The Arcanist holds the staff with both hands for heavy blows, and carries a flame over the open palm the rest of the time.
+- Click an enemy to make it your target.
 
 The number in the corner of the title screen opens the whole list.
 
@@ -45,7 +45,7 @@ The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vi
 
 It is published on Cloudflare Workers, with a D1 database for the online saves.
 
-More than 840 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
+More than 830 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
 
 ## What you can read here
 
@@ -66,7 +66,7 @@ The full source, the models, the music, the story and the server stay in a priva
 
 ## Em português
 
-RPG 3D que corre no browser, feito com Three.js: quatro terras, nove classes, cinco masmorras e uma história com fim. [Joga aqui](https://crownofash.app), num computador com rato e teclado. Este repositório é uma montra com imagens e partes do código; o jogo completo está num repositório privado.
+RPG 3D que corre no browser, feito com Three.js: quatro terras, sete classes, cinco masmorras e uma história com fim. [Joga aqui](https://crownofash.app), num computador com rato e teclado. Este repositório é uma montra com imagens e partes do código; o jogo completo está num repositório privado.
 
 ## Credits
 

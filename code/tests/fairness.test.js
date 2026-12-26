@@ -204,28 +204,17 @@ test('however many there are, only three prepare a blow at the same time', () =>
   assert.ok(most >= 2 && most <= AI.atOnce, `${most} at once`);
 });
 
-test('what each blow is gets told: from behind, after a dodge, blocked, dodged', () => {
+test('what each blow is gets told: after a dodge, blocked, dodged', () => {
   const kinds = (h) => h.log.filter(([n]) => n === 'dealt').map((l) => l[3]);
-  const h = field('pedregao', 1.7, 'ladino');
+  const h = field('pedregao', 1.7, 'guardiao');
   h.combat.enemies.stagger(h.e, 60);
-  h.e.yaw = 0; // its back to the player
   h.combat.attack();
   h.run(0.3);
-  assert.deepEqual(kinds(h), ['back']);
+  assert.deepEqual(kinds(h), ['normal']);
   h.combat.opening = COMBAT.evade.time;
   h.combat.attack();
   h.run(0.3);
   assert.equal(kinds(h).at(-1), 'critical');
-});
-
-test('the veil of the Rogue does not heal whoever was already hurt', () => {
-  const h = field('garca', 4, 'ladino');
-  Object.assign(h.e, { state: 'chase', hp: 30, rest: 5 });
-  h.game.usePower('R');
-  h.run(4);
-  assert.equal(h.e.hp, 30);
-  h.combat.enemies.reset(h.e);
-  assert.equal(h.e.hp, h.e.def.hp);
 });
 
 test('an arrow points at what is about to strike out of the picture, and only at that', () => {

@@ -46,6 +46,10 @@ Each has five ranks. A better hand works faster, gets more and learns more recip
 
 ## What is new
 
+**0.26.1, 26 December 2026**
+
+- The Berserker's and the Ashbinder's `T` makes everything else they do hurt 40% more for ten seconds.
+
 **0.26.0, 26 December 2026**
 
 - Every boss has at least four attacks in each half of its fight, with new movements. The Eclipse Warden has ten.

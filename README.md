@@ -2,18 +2,18 @@
 
 A 3D fantasy RPG that runs in the browser. Four lands, seven classes, five dungeons and a story with an ending. No download and no account.
 
-### [▶ Play it now](https://crownofash.app) · [See the trailer page](https://crownofash.app/apresentacao/)
+### [▶ Play it now](https://crownofash.app) · [See the trailer page](https://crownofash.app/presentation/)
 
 You need a computer with a mouse and a keyboard. Chrome is the browser it has been tested in most.
 
-[![Running, fighting and crossing the four lands](media/opening.gif)](https://crownofash.app/apresentacao/)
+[![Running, fighting and crossing the four lands](media/opening.gif)](https://crownofash.app/presentation/)
 
 | | |
 |---|---|
-| ![The Long Evening, a tavern full of people](media/taverna.jpg) | ![A rider crossing Goldenvale](media/galope.jpg) |
-| ![The gate of the Cold Tower in the Coldcrown Peaks](media/picos.jpg) | ![Palewillow Marsh at dusk](media/pantano.jpg) |
-| ![The Plateau of Broken Forges](media/planalto.jpg) | ![The Citadel](media/cidadela.jpg) |
-| ![Other wardens in the village square](media/outros.jpg) | ![The Colossus, the first of the great enemies](media/colosso.jpg) |
+| ![The Long Evening, a tavern full of people](media/tavern.jpg) | ![A rider crossing Goldenvale](media/gallop.jpg) |
+| ![The gate of the Cold Tower in the Coldcrown Peaks](media/peaks.jpg) | ![Palewillow Marsh at dusk](media/marsh.jpg) |
+| ![The Plateau of Broken Forges](media/plateau.jpg) | ![The Citadel](media/citadel.jpg) |
+| ![Other wardens in the village square](media/others.jpg) | ![The Colossus, the first of the great enemies](media/colossus.jpg) |
 
 ## What is in it
 

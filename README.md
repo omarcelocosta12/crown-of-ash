@@ -46,6 +46,12 @@ Each has five ranks. A better hand works faster, gets more and learns more recip
 
 ## What is new
 
+**0.26.0, 26 December 2026**
+
+- Every boss has at least four attacks in each half of its fight, with new movements. The Eclipse Warden has ten.
+- A heavy blow on `T` that hits three times as hard, and five times on a boss when it follows a full row of blows.
+- A shield that wears out, a camera that follows the boss you choose, and a Daylight Stone in every dungeon to leave whenever you like.
+
 **0.25.2, 26 December 2026**
 
 - Click an enemy from much further away to choose it before the fight begins. Whoever you choose always shows its name and health at the top.

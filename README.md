@@ -58,6 +58,7 @@ Each has five ranks. A better hand works faster, gets more and learns more recip
 
 - A needle of stone that you can see from the village square, and a torn page about it in the journal.
 - Worn stone and metal, rust on bare iron, and days that lean to amber and violet.
+- You can see your hero run: capes stream to the side and robes are gathered up, so the legs no longer hide behind the cloth.
 - Blows with more weight: whoever takes one flashes white, and only strong and critical ones stop or shake the picture.
 - The game draws only what the camera can see. In Settings you can limit the frames a second and show the frame rate.
 

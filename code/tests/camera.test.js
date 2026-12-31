@@ -221,6 +221,24 @@ test('it never turns on its own while the player is turning it, not even locked 
   assert.ok(Math.abs(Math.sin((follow.yaw - yaw) / 2)) > 0.2, 'then it goes back behind the player');
 });
 
+test('the one it follows passes behind the hero in a leap: it comes round, never faster than an eye can follow', () => {
+  const { player, follow, frame } = createSim(createCollisionWorld([]), () => 0);
+  const boss = { x: player.pos.x, y: 1, z: player.pos.z + 6 };
+  follow.focus = boss;
+  for (let i = 0; i < 240; i++) frame(1 / 60, { x: 0, z: 0 });
+  const settled = follow.yaw;
+  boss.z = player.pos.z - 6;
+  boss.x += 0.3;
+  let fastest = 0;
+  for (let i = 0; i < 240; i++) {
+    const { yaw } = follow;
+    frame(1 / 60, { x: 0, z: 0 });
+    fastest = Math.max(fastest, Math.abs(angleDelta(yaw, follow.yaw)) * 60);
+  }
+  assert.ok(Math.abs(angleDelta(settled, follow.yaw)) > 2.8, 'it is behind the hero again');
+  assert.ok(fastest < LOCK.turn * 1.3, `${fastest.toFixed(1)} radians a second`);
+});
+
 test('without a hand on it, running never turns it', () => {
   const { follow, frame } = createSim(createCollisionWorld([]), () => 0);
   const { yaw } = follow;

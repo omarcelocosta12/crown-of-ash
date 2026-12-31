@@ -2,8 +2,8 @@
 // and warm light, plus the surface of each piece (core/surfaces.js) and the light its neighbours hide.
 import * as THREE from 'three';
 import { surfaceTexture } from '../core/proceduralTextures.js';
-import { SURFACES } from '../core/surfaces.js';
-import { SHADING } from '../config.js';
+import { SURFACE, SURFACES } from '../core/surfaces.js';
+import { ASPECT, SHADING } from '../config.js';
 
 const COUNT = SURFACES.length;
 export const surfaceUniforms = {
@@ -12,6 +12,7 @@ export const surfaceUniforms = {
   uRelief: { value: SHADING.relief }, // 0 on the lowest preset
   uCarve: { value: 0 }, // High and Ultra: the hollows of stone, wood and ground hold some shade
   uWet: { value: 0 },
+  uWear: { value: new THREE.Vector2(ASPECT.wear, ASPECT.rust) }, // 0 on the lowest preset
 };
 
 /** Changes the lights of every Lambert material. Called once, before the first one is used. */
@@ -20,6 +21,7 @@ export function paintTheLight() {
 varying vec3 vViewPosition;
 float surfaceHidden = 0.0; // light hidden by what is around, 0 to 1
 float surfaceGloss = 0.0;
+float surfaceMetal = 0.0; // 1 for bare metal, which throws the light back hard
 float surfaceSun = 1.0; // of the sun that gets here, where the shadow map does not reach
 float surfaceThin = 0.0; // 1 for leaves: the sun shows through them
 
@@ -44,7 +46,7 @@ void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 geometr
   if (surfaceGloss > 0.0) {
     vec3 halfway = normalize(directLight.direction + geometryViewDir);
     float shine = pow(saturate(dot(geometryNormal, halfway)), 14.0 + 60.0 * surfaceGloss);
-    reflectedLight.directDiffuse += directLight.color * ramp * shine * surfaceGloss * 0.12 * (0.35 + material.diffuseColor);
+    reflectedLight.directDiffuse += directLight.color * ramp * shine * surfaceGloss * (0.12 + 0.5 * surfaceMetal) * (0.35 + material.diffuseColor);
   }
 }
 
@@ -113,11 +115,19 @@ vLook = uLayers[int(aSurface.x)];`);
     .replace('#include <common>', `#include <common>
 uniform sampler2DArray uSurfaces;
 uniform float uRelief, uCarve, uWet;
+uniform vec2 uWear;
 varying vec2 vSurfaceUv;
 varying float vHidden;
 flat varying float vLayer;
 flat varying vec3 vLook;
-float surfaceHeight = 0.5;`)
+float surfaceHeight = 0.5;
+float wearHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float wearNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wearHash(i), wearHash(i + vec2(1.0, 0.0)), f.x), mix(wearHash(i + vec2(0.0, 1.0)), wearHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec4 surface = texture(uSurfaces, vec3(vSurfaceUv, vLayer));
@@ -125,7 +135,17 @@ float surfaceHeight = 0.5;`)
   diffuseColor.rgb *= mix(vec3(1.0), surface.rgb * 2.0, vLook.x);
   surfaceHidden = vHidden;
   if (uCarve > 0.0) surfaceHidden = clamp(vHidden + uCarve * (0.42 - surfaceHeight) * min(vLook.y, 1.2) * ${SHADING.carve.hollow.toFixed(2)} * (1.0 - smoothstep(18.0, 40.0, length(vViewPosition))), 0.0, 1.0);
-  surfaceGloss = vLook.z + uWet * 0.3;
+  // How rough each point is: what stands out was polished by use, what lies low keeps the dust.
+  float polish = smoothstep(0.3, 0.72, surfaceHeight);
+  surfaceGloss = vLook.z * mix(1.0, 0.12 + 1.75 * polish, uWear.x);
+  surfaceMetal = uWear.x * (abs(vLayer - ${SURFACE.metal}.0) < 0.5 || abs(vLayer - ${SURFACE.plate}.0) < 0.5 ? 1.0 : 0.0);
+  if (uWear.y > 0.0 && abs(vLayer - ${SURFACE.metal}.0) < 0.5) {
+    // Bare iron: rust begins in the hollows, in broad patches, and has no shine at all.
+    float eaten = uWear.y * smoothstep(0.6, 0.72, wearNoise(vSurfaceUv * 5.3 + 5.0) * 0.6 + wearNoise(vSurfaceUv * 17.0) * 0.28 + (1.0 - polish) * 0.16);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.062, 0.026) * (0.65 + 0.9 * surfaceHeight), eaten * 0.8);
+    surfaceGloss *= 1.0 - eaten;
+  }
+  surfaceGloss += uWet * 0.3;
 }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 vec2 dx = dFdx(vSurfaceUv);

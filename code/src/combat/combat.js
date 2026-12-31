@@ -1,5 +1,5 @@
 // The warrior's side of the fight: combo, dodge, block, parry, taking damage and falling.
-import { ACTIONS, ATTRIBUTES, CHARGE, COMBAT, PLAYER, SKILL, STATUS } from '../config.js';
+import { ACTIONS, ATTRIBUTES, CHARGE, COMBAT, FEEL, PLAYER, SKILL, STATUS } from '../config.js';
 import { suits } from '../data/impactData.js';
 import { TAU, angleDelta } from '../core/math.js';
 import { SHOTS } from '../data/classesData.js';
@@ -34,12 +34,15 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
   let mercy = 0;
   let guardTime = 0; // how long the shield has been up
   let guardRest = 9; // since it was last lowered
+  let guardCalm = 9; // since something last fell on it
+  let row = 0; // blows of the row that landed, for the heavy one
+  let prey = null; // the last boss that was hit
+  let rowTime = 0; // seconds in which a whole row still counts
   let driveTime = 0;
   let heldFor = 0; // seconds with the attack button down
   let holdSpent = false; // this press has already given what it had to give
   let evadedRoll = -1; // the roll that already gave its reward
   let counterTime = 0; // seconds left to answer a parry
-  let sinceHalt = 9; // seconds since a blow held everything still
   let breaker = 0; // seconds in which a blow let go at full strength still undoes what a great one gathers
   const farSpin = { ...SKILL.swing, assist: SKILL.wave.reach }; // with the wave, it aims further away
   const release = { ...CHARGE.swing, breaks: false };
@@ -76,10 +79,10 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
   const force = (e) => (e?.curse > 0 ? e.weak : 1) * (1 + (e?.fury ?? 0)) * Math.min(peril(), e?.def.peril ?? (e?.def.boss ? COMBAT.peril.boss : Infinity));
   const target = { pos: player.pos, dead: false, hidden: false, get yaw() { return player.yaw; } }; // `pos`: the player, or the double that stands in
   const { hitstop: HOLD, finish: FINISH } = COMBAT;
-  /** Everything holds still for a moment. What comes right after another one holds less. */
-  function halt(seconds, always = true) {
-    state.freeze = Math.max(state.freeze, always || sinceHalt > HOLD.again ? seconds : seconds * 0.5);
-    sinceHalt = 0;
+  let weighty = false; // whether the blow being dealt is a strong or a critical one
+  /** Everything holds still for a moment. */
+  function halt(seconds) {
+    state.freeze = Math.max(state.freeze, seconds * FEEL.hold);
   }
   const close = (e) => Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < FINISH.near;
   /** The same events, with the time that the great ones take. */
@@ -88,7 +91,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       if (perks.reap) attributes.heal(attributes.maxHp * perks.reap);
       mastery.killed(e);
       if (close(e)) {
-        halt(HOLD.kill);
+        if (weighty || e.def.boss) halt(HOLD.kill);
         if (e.def.boss) state.linger = FINISH.boss;
         else if (!enemies.hunting) state.linger = Math.max(state.linger, FINISH.last);
       }
@@ -199,26 +202,48 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
   const toxins = createToxins({ attributes, groundHeight, hurt: (amount) => ache(amount * (inventory.charm.purge ?? 1), 'poison') });
   const lock = createLockOn({ player, enemies: enemies.list });
   const status = createStatusEffects({ enemies: enemies.list, events, hurt(e, amount, kind) {
+    amount *= powers.boost;
     events.dealt(e, amount, kind);
     enemies.wound(e, amount);
   } });
   const skills = createSkills({ player, enemies: enemies.list, world, groundHeight, land(e, amount, x, z) {
-    const damage = amount * enemies.openness(e, x, z);
+    const damage = amount * powers.boost * enemies.openness(e, x, z);
     events.hit(e, e.pos.x, e.pos.y + Math.min(1.1, e.def.height * 0.6), e.pos.z, true);
     events.dealt(e, damage, 'strong');
     if (inventory.gear('espada').burn) status.apply(e, 'burn', damage);
+    weighty = true;
     enemies.hurt(e, damage, x, z, 5, true);
-    halt(HOLD.shot, false);
+    weighty = false;
+    halt(HOLD.heavy);
   } });
   const mastery = createMastery({ player, attributes, hero, events, on: mastered, deed });
+  /** On the floor of a fight: it reels, or lost its feet. */
+  const reeling = (e) => e.state === 'stagger' || e.bare > 0;
+  /** One more blow of a row that landed. With `of` of them the heavy one is worth the most. */
+  function counted(n, of, e) {
+    if (e?.def.boss) prey = e;
+    row = n;
+    if (row < of) return;
+    row = 0;
+    rowTime = COMBAT.mighty.window;
+  }
   const powers = createPowers({
+    reeling,
+    /** A whole row came just before: read once, by the heavy blow that follows it. */
+    chained() {
+      const whole = rowTime > 0;
+      rowTime = 0;
+      return whole;
+    },
+    /** A shot of the usual kind landed. */
+    shotLanded: (e) => counted(row + 1, 3, e),
     perks, legend: () => (inventory.rarity('armadura') === 3 ? LEGENDARY.armadura.heal : 0),
     mastery,
     player, enemies, world, groundHeight, attributes, hero, stats, abilities, level, actions, events, status, aim,
     weapon: () => blade(),
     mercy: (time) => { mercy = Math.max(mercy, time); },
     /** Damage from an ability or something that flew. */
-    land(e, damage, x, z, heavy, force) {
+    land(e, damage, x, z, heavy, force, great = false) {
       if (untouched(e)) return;
       const critical = state.opening > 0;
       if (critical) {
@@ -231,11 +256,13 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       if (open < 1) events.guarded(e);
       const ticks = !heavy && force < 2; // burning ground, rain, a totem: again and again, and not a blow
       events.hit(e, e.pos.x, e.pos.y + Math.min(1.15, e.def.height * 0.6), e.pos.z, heavy, ticks);
-      events.dealt(e, damage * open, critical ? 'critical' : heavy ? 'strong' : 'normal');
+      events.dealt(e, damage * open, critical || (great && heavy) ? 'critical' : heavy || great ? 'strong' : 'normal');
       powers.landed(e, damage * open);
+      weighty = critical || great || !!heavy;
       enemies.hurt(e, damage * open, x, z, force, heavy);
       if (breaker > 0 && enemies.undo(e)) breaker = 0;
-      if (!ticks) halt(critical ? HOLD.critical : heavy ? HOLD.heavy : HOLD.shot, critical);
+      if (weighty && !ticks) halt(critical || great ? HOLD.critical : HOLD.heavy);
+      weighty = false;
     },
     spin(wish) {
       startSwing(wish, stats.skill > 1 ? farSpin : SKILL.swing);
@@ -332,6 +359,8 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     const { burn } = inventory.gear('espada');
     let landed = 0;
     let first = null;
+    const critical = answering || echo > 1 || state.opening > 0 || powers.veil > 0;
+    weighty = critical || !!swing.heavy;
     for (let i = 0; i < enemies.list.length; i++) {
       const e = enemies.list[i];
       if (!e.alive || !e.active || struck.has(e.id)) continue;
@@ -359,8 +388,12 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       if (breaker > 0 && enemies.undo(e)) breaker = 0;
       if (answering && e.alive && !e.def.boss) enemies.stagger(e, e.def.stagger * 2);
     }
+    weighty = false;
     if (landed) {
       blows++;
+      const chain = hero.def.basic.swings ?? swings;
+      const n = chain.indexOf(swing);
+      if (n >= 0) counted(n === 0 ? 1 : row === n ? n + 1 : 0, chain.length, first);
       powers.unveil();
       powers.repay();
       if (first && swing.heavy && perks.burst) powers.burst(first, whole * perks.burst);
@@ -368,10 +401,8 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     if (landed && swing.spark && first) powers.spark(first);
     if (landed && hero.def.rage) attributes.fuel(hero.def.rage.hit * weight * (swing.heavy ? 1.5 : 1) * stats.regen);
     if (!landed) return;
-    const [least, each, most] = HOLD.weight;
-    if (answering || state.opening > 0) halt(HOLD.critical);
+    if (critical) halt(HOLD.critical);
     else if (swing.heavy) halt(HOLD.heavy);
-    else halt(HOLD.light * Math.min(most, least + swing.push * each), false);
     state.opening = 0;
     if (answering) counterTime = 0;
   }
@@ -422,7 +453,13 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
     freeze: 0, // seconds the world stands still after a good hit
     blows: 0, // taken so far
     linger: 0, // and in which it then runs slow
+    /** Whether the blow that is being dealt is a strong or a critical one. Read by who draws the end of a creature. */
+    get weighty() { return weighty; },
     blocking: false,
+    guard: 1, // what the arm behind the shield still bears (COMBAT.block.guard)
+    open: 0, // seconds until a shield that was beaten down can go up again
+    /** The heavy blow would be worth the most now: on a boss, after a whole row or while it cannot stand. */
+    get primed() { return !!prey && prey.alive && prey.active && (rowTime > 0 || reeling(prey)); },
     sharpBonus: 0.35,
     ward: 1, // what is left of every blow, while somebody else stands between it and the player
     /** In a duel with another warden (player/duelling.js): { pace, face }. Creatures do not see the hero meanwhile, and the server says how fast the legs are. */
@@ -482,7 +519,15 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
           return 'parried';
         }
         const cost = amount * guard.vigor * stats.blockVigor;
-        const holds = attributes.vigor >= cost * (attributes.rage?.effort ?? 1);
+        const bears = guard.guard;
+        state.guard -= Math.max(bears.least, (amount / attributes.maxHp) * bears.wears * stats.blockVigor * (1 - inventory.gear('escudo').block * 0.5)) * (attacker?.def?.boss ? bears.great : 1);
+        guardCalm = 0;
+        const beaten = state.guard <= 0;
+        if (beaten) {
+          state.guard = 0;
+          state.open = bears.open;
+        }
+        const holds = !beaten && attributes.vigor >= cost * (attributes.rage?.effort ?? 1);
         attributes.effort(cost, true);
         const through = soften(amount, ranged) * (1 - inventory.gear('escudo').block) * stats.leak * (holds ? 1 : 1.6);
         attributes.hurt(through);
@@ -491,7 +536,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
         if (inventory.rarity('escudo') === 3) attributes.vigor = Math.min(attributes.maxVigor, attributes.vigor + LEGENDARY.escudo.vigor);
         events.blocked(from, holds, through);
         shell();
-        halt(holds ? HOLD.blocked : HOLD.broken);
+        if (!holds) halt(HOLD.broken);
         suffered(amount * 0.5, attacker);
         if (attributes.dead) return die();
         if (!holds) {
@@ -510,7 +555,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       const reels = taken > attributes.maxHp * COMBAT.reel;
       // Never struck again before the hands answer, and with time for a roll.
       mercy = ACTIONS[reels ? 'stun' : 'hurt'].free + COMBAT.mercy;
-      halt(HOLD.hurt);
+      if (reels) halt(HOLD.hurt);
       push(from, reels ? 8 : 4.5);
       events.hurt(taken, from, reels);
       shell();
@@ -548,6 +593,8 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       actions.stance = null;
       queued = queuedDodge = driveTime = mercy = heldFor = 0;
       refill();
+      state.guard = 1;
+      state.open = row = rowTime = 0;
       powers.reset();
       holdSpent = false;
       swing = null;
@@ -561,7 +608,9 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       if (dodges.left < dodge.charges && (dodges.wait -= dt) <= 0) dodges.wait = ++dodges.left < dodge.charges ? restOf() : 0;
       counterTime = Math.max(0, counterTime - dt);
       mercy = Math.max(0, mercy - dt);
-      sinceHalt += dt;
+      guardCalm += dt;
+      rowTime = Math.max(0, rowTime - dt);
+      if (state.open > 0 && (state.open -= dt) <= 0) state.guard = guard.guard.back;
       breaker = Math.max(0, breaker - dt);
       if (held) heldFor += dt;
       else {
@@ -606,7 +655,7 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
       charging(dt, wish, wantsBlock, held, helpless);
       const attacking = ATTACKS.has(actions.name);
       const free = !actions.name || actions.free || idle();
-      const up = wantsBlock && free && player.grounded && (attributes.vigor > 0 || !!attributes.rage);
+      const up = wantsBlock && free && player.grounded && state.open <= 0 && (attributes.vigor > 0 || !!attributes.rage);
       if (up && !state.blocking) {
         // Tapping the key again and again does not give a parry each time.
         guardTime = guardRest < guard.parryRest ? guard.parryWindow : 0;
@@ -620,7 +669,10 @@ export function createCombat({ player, world, groundHeight, attributes, inventor
         const foe = (lock.loose ? null : lock.target) ?? aim(player.yaw, 9, 2.2);
         const moving = wish.x !== 0 || wish.z !== 0;
         player.face = foe ? yawTo(foe) : wish.look ?? (moving ? null : player.yaw);
-      } else guardRest += dt;
+      } else {
+        guardRest += dt;
+        if (state.open <= 0 && guardCalm > guard.guard.rest) state.guard = Math.min(1, state.guard + dt / guard.guard.mends);
+      }
       return attacking || BUSY.has(actions.name);
     },
 

@@ -1,4 +1,4 @@
-import { CAMERA, COMBAT, LOCK, PLAYER } from '../config.js';
+import { CAMERA, FEEL, LOCK, PLAYER } from '../config.js';
 import { angleDelta, clamp, damp, dampMoving, smoothstep } from '../core/math.js';
 
 export function createThirdPersonCamera(camera, world, groundHeight, player, reducedMotion, prefs) {
@@ -84,7 +84,10 @@ export function createThirdPersonCamera(camera, world, groundHeight, player, red
     if (focus) {
       // Behind the warrior, seen from the enemy; the mouse can still pull it aside.
       const behind = Math.atan2(view.x - focus.x, view.z - focus.z);
-      if (!held) targetYaw += damp(0, angleDelta(targetYaw, behind), LOCK.pull, dt);
+      if (!held) {
+        const near = Math.min(1, Math.hypot(view.x - focus.x, view.z - focus.z) / LOCK.close);
+        targetYaw += clamp(damp(0, angleDelta(targetYaw, behind), LOCK.pull * near, dt), -LOCK.turn * dt, LOCK.turn * dt);
+      }
       look.x = focus.x;
       look.y = focus.y;
       look.z = focus.z;
@@ -227,10 +230,10 @@ export function createThirdPersonCamera(camera, world, groundHeight, player, red
   return {
     orbit,
     zoom,
-    /** A blow, and the way it pushes in the world, if any. Off with reduced motion or with COMBAT.shake at 0. */
+    /** A blow, and the way it pushes in the world, if any. Off with reduced motion or with FEEL.shake at 0. */
     shake(amount, towards = null) {
       if (reducedMotion) return;
-      const force = Math.min(1, amount * COMBAT.shake * prefs.shake);
+      const force = Math.min(1, amount * FEEL.shake * prefs.shake);
       if (towards !== null && force >= kick) {
         kick = force;
         kickYaw = towards;
@@ -239,7 +242,7 @@ export function createThirdPersonCamera(camera, world, groundHeight, player, red
     },
     /** The blows that matter: 0 to 1. */
     punch(amount) {
-      if (!reducedMotion) punch = Math.min(1, Math.max(punch, amount * COMBAT.shake * prefs.shake));
+      if (!reducedMotion) punch = Math.min(1, Math.max(punch, amount * FEEL.shake * prefs.shake));
     },
     update,
     regard,

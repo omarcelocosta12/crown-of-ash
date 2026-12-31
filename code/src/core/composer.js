@@ -8,7 +8,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BLOOM, MOOD, OCCLUSION } from '../config.js';
 import { createFinish } from '../shaders/finish.js';
-import { createGrade } from '../shaders/grade.js';
+import { createGrade, graded } from '../shaders/grade.js';
 import { createOcclusionBlur, createOcclusionMaterial } from '../shaders/occlusion.js';
 
 class Bloom extends UnrealBloomPass {
@@ -163,6 +163,11 @@ export function createComposer(renderer, scene, camera) {
     passes: () => set,
     /** Whether the picture is drawn apart, and only then put on the canvas: the two may have different sizes. */
     get apart() { return Boolean(set); },
+    /** The effects gave a black picture here: never again on this card. */
+    refuse() {
+      supported = false;
+      drop();
+    },
     /** `size`: resolution of the glow, or 0 to draw without effects. `shade`: how many samples the shade of the corners takes. */
     use(size, shade = OCCLUSION.samples) {
       if (!supported || !size) return drop();
@@ -185,8 +190,8 @@ export function createComposer(renderer, scene, camera) {
       const { uniforms } = set.grade;
       set.bloom.strength = BLOOM.strength * (1 + MOOD.night.bloom * n + MOOD.cave.bloom * cave);
       uniforms.uWarm.value = 1 - MOOD.night.warm * n - MOOD.cave.warm * cave;
-      uniforms.uContrast.value = 0.14 + MOOD.night.contrast * n + MOOD.cave.contrast * cave;
-      uniforms.uVignette.value = 0.16 + MOOD.night.vignette * n + MOOD.cave.vignette * cave;
+      uniforms.uContrast.value = graded().contrast + MOOD.night.contrast * n + MOOD.cave.contrast * cave;
+      uniforms.uVignette.value = graded().vignette + MOOD.night.vignette * n + MOOD.cave.vignette * cave;
     },
     render() {
       if (!set || !works()) return void renderer.render(scene, camera);

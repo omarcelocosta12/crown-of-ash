@@ -15,6 +15,14 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 | ![The Plateau of Broken Forges](media/plateau.jpg) | ![The Citadel](media/citadel.jpg) |
 | ![Other wardens in the village square](media/others.jpg) | ![The Colossus, the first of the great enemies](media/colossus.jpg) |
 
+## The drawing in your journal
+
+![A leaning needle of stone with a hole near its top, above the autumn trees of Goldenvale](media/first-shadow.jpg)
+
+There is a torn page in your journal. It has no name on it, and the map has no marker for it. You can see the stone from the village square, and what the drawing is about you find out by going there.
+
+<img src="media/torn-page.webp" width="420" alt="A torn page drawn in ink: a low sun, a needle of stone with a hole near its top, and a dotted line from the sun, through the hole, down to a golden circle in the shadow of the stone">
+
 ## What is in it
 
 - Four lands of 510 × 510 m that you cross on foot or on a mount, with day, night, rain and snow.
@@ -45,6 +53,13 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 Each has five ranks. A better hand works faster, gets more and learns more recipes.
 
 ## What is new
+
+**0.27.0, 31 December 2026**
+
+- A needle of stone that you can see from the village square, and a torn page about it in the journal.
+- Worn stone and metal, rust on bare iron, and days that lean to amber and violet.
+- Blows with more weight: whoever takes one flashes white, and only strong and critical ones stop or shake the picture.
+- The game draws only what the camera can see. In Settings you can limit the frames a second and show the frame rate.
 
 **0.26.1, 26 December 2026**
 
@@ -77,7 +92,7 @@ The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vi
 
 It is published on Cloudflare Workers, with a D1 database for the online saves.
 
-More than 830 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
+More than 870 automated tests run the rules without a screen. One of them walks every quest in order, and a script plays the whole story from the first conversation to the last boss, to show where the balance breaks.
 
 ## What you can read here
 

@@ -11,9 +11,10 @@ You need a computer with a mouse and a keyboard. Chrome is the browser it has be
 | | |
 |---|---|
 | ![The Long Evening, a tavern full of people](media/tavern.jpg) | ![A rider crossing Goldenvale](media/gallop.jpg) |
-| ![The gate of the Cold Tower in the Coldcrown Peaks](media/peaks.jpg) | ![Palewillow Marsh at dusk](media/marsh.jpg) |
+| ![The gate of the Coldspire Bastion in the Coldcrown Peaks](media/peaks.jpg) | ![Palewillow Marsh at dusk](media/marsh.jpg) |
 | ![The Plateau of Broken Forges](media/plateau.jpg) | ![The Citadel](media/citadel.jpg) |
 | ![Other wardens in the village square](media/others.jpg) | ![The Colossus, the first of the great enemies](media/colossus.jpg) |
+| ![The Eclipse Warden in his round hall under the ground](media/warden.jpg) | ![The Colossus of Iron and Amber in the Obsidian Foundry](media/foundry.jpg) |
 
 ## The drawing in your journal
 
@@ -53,6 +54,10 @@ There is a torn page in your journal. It has no name on it, and the map has no m
 Each has five ranks. A better hand works faster, gets more and learns more recipes.
 
 ## What is new
+
+**0.27.1, 1 January 2027**
+
+- New films and pictures on the trailer page and here, taken in the game as it looks today, and a part about the bosses.
 
 **0.27.0, 31 December 2026**
 

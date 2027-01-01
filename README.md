@@ -92,7 +92,7 @@ The number in the corner of the title screen opens the whole list.
 
 ## How it is made
 
-The work behind this project was organising, directing and guiding AI through something long and complex. I decide where the game goes, play it and ask for corrections. Claude writes the code and models in Blender, and the automated tests have to pass before a version goes out.
+The work behind this project was keeping something long and complex organised and coherent. I decide where the game goes, play it and ask for corrections. The automated tests have to pass before a version goes out.
 
 The game is JavaScript, [Three.js](https://threejs.org/) and GLSL, built with Vite. There is no game engine and no physics library. Terrain, buildings, plants, water, sky and effects are generated in code when the page loads. The characters come from Blender scripts and from licensed packs.
 
@@ -123,7 +123,7 @@ RPG 3D que corre no browser, feito com Three.js: quatro terras, sete classes, ci
 
 ## Credits
 
-Created and directed by Marcelo Costa. Code, words and worlds written with Claude, by Anthropic. Voices and sounds by ElevenLabs; music by Google Gemini and ElevenLabs. The packs and artists behind the characters are named in the game, under Credits.
+Created and directed by Marcelo Costa. Voices, sounds and part of the music by ElevenLabs. The packs and artists behind the characters are named in the game, under Credits.
 
 ## Rights
 
